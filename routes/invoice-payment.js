@@ -11,7 +11,7 @@ require('dotenv').config();
 const JWT_SECRET = process.env.JWT_SECRET;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_TG = process.env.ADMIN_TG_ID;
-const APP_URL = process.env.APP_URL || 'https://universal-wallet.vercel.app';
+const APP_URL = process.env.APP_URL || 'https://universe-wallet.vercel.app';
 const ADMIN_UPI = process.env.ADMIN_UPI_ID || 'admin@upi';
 
 // ============================================
