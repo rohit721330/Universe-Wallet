@@ -20,18 +20,18 @@ const ADMIN_UPI = process.env.ADMIN_UPI_ID || 'admin@upi';
 const verifyToken = async (req, res, next) => {
     try {
         const token = req.headers.authorization?.split(' ')[1];
-        
+
         if (!token) {
             return res.status(401).json({ success: false, message: 'No Token Provided' });
         }
-        
+
         const decoded = jwt.verify(token, JWT_SECRET);
         const user = await User.findById(decoded.userId);
-        
+
         if (!user) {
             return res.status(401).json({ success: false, message: 'User Not Found' });
         }
-        
+
         req.user = user;
         next();
     } catch (error) {
@@ -76,20 +76,55 @@ function generateTransactionId() {
 async function validateApiKey(apiKey) {
     try {
         const user = await User.findOne({ apiKey: apiKey });
-        
+
         if (!user) {
             return { success: false, message: 'Invalid API Key' };
         }
-        
+
         if (user.isBlocked) {
             return { success: false, message: 'Account Is Blocked' };
         }
-        
+
         return { success: true, user: user };
     } catch (error) {
         console.error('API Key Validation Error:', error.message);
         return { success: false, message: 'Authentication Failed' };
     }
+}
+
+// ============================================
+// HELPER: Escape HTML (Safety for Telegram parse)
+// ============================================
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+// ============================================
+// HELPER: Build Stylish Box Message (with field emojis)
+// ============================================
+function buildBox(title, emoji, rows, footer = '') {
+    const divider = '<code>━━━━━━━━━━━━━━━━</code>';
+
+    const body = rows
+        .map(([label, value, fieldEmoji]) => {
+            const safeLabel = escapeHtml(label);
+            const safeValue = escapeHtml(value);
+            const lead = fieldEmoji ? `${fieldEmoji} ` : '▸ ';
+            return `${lead}<b>${safeLabel}</b>\n   ┗ <code>${safeValue}</code>`;
+        })
+        .join('\n');
+
+    let msg = `${emoji} <b>${escapeHtml(title)}</b>\n${divider}\n${body}`;
+
+    if (footer) {
+        msg += `\n${divider}\n<i>${escapeHtml(footer)}</i>`;
+    }
+
+    return msg;
 }
 
 // ============================================
@@ -103,11 +138,12 @@ async function sendTelegramMessage(chatId, message) {
 
     try {
         const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
-        
+
         const response = await axios.post(url, {
             chat_id: chatId,
             text: message,
-            parse_mode: 'HTML'
+            parse_mode: 'HTML',
+            disable_web_page_preview: true
         }, {
             timeout: 15000,
             headers: { 'Content-Type': 'application/json' }
@@ -127,7 +163,7 @@ async function sendTelegramMessage(chatId, message) {
 }
 
 // ============================================
-// HELPER: Send Telegram Message with Inline Button
+// HELPER: Send Telegram Message with Web App Button
 // ============================================
 async function sendTelegramMessageWithButton(chatId, message, buttonText, buttonUrl) {
     if (!BOT_TOKEN) {
@@ -136,16 +172,21 @@ async function sendTelegramMessageWithButton(chatId, message, buttonText, button
 
     try {
         const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
-        
+
         const data = {
             chat_id: chatId,
             text: message,
-            parse_mode: 'HTML'
+            parse_mode: 'HTML',
+            disable_web_page_preview: true
         };
 
         if (buttonText && buttonUrl) {
+            // Web App button (opens inside Telegram WebView)
             data.reply_markup = {
-                inline_keyboard: [[{ text: buttonText, url: buttonUrl }]]
+                inline_keyboard: [[{
+                    text: buttonText,
+                    web_app: { url: buttonUrl }
+                }]]
             };
         }
 
@@ -156,10 +197,38 @@ async function sendTelegramMessageWithButton(chatId, message, buttonText, button
 
         if (response.data && response.data.ok) {
             return { success: true };
-        } else {
-            return { success: false, error: response.data?.description };
         }
+
+        // Fallback to normal url button if web_app is rejected
+        const desc = response.data?.description || '';
+        if (buttonText && buttonUrl && /web_app|url|HTTPS|invalid/i.test(desc)) {
+            console.warn('web_app rejected, falling back to url button:', desc);
+
+            const fallbackData = {
+                chat_id: chatId,
+                text: message,
+                parse_mode: 'HTML',
+                disable_web_page_preview: true,
+                reply_markup: {
+                    inline_keyboard: [[{ text: buttonText, url: buttonUrl }]]
+                }
+            };
+
+            const fb = await axios.post(url, fallbackData, {
+                timeout: 15000,
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            return fb.data?.ok
+                ? { success: true, fallback: true }
+                : { success: false, error: fb.data?.description };
+        }
+
+        return { success: false, error: response.data?.description || 'Unknown Error' };
     } catch (error) {
+        if (error.code === 'ECONNABORTED') {
+            return { success: false, error: 'Telegram API Time Out' };
+        }
         return { success: false, error: error.message };
     }
 }
@@ -169,11 +238,11 @@ async function sendTelegramMessageWithButton(chatId, message, buttonText, button
 // ============================================
 async function notifyUserWithLink(chatId, message, invoiceId) {
     if (!chatId) return;
-    
+
     const payLink = `${APP_URL}/invoice-pay?id=${invoiceId}`;
-    
+
     try {
-        await sendTelegramMessageWithButton(chatId, message, 'Pay Now', payLink);
+        await sendTelegramMessageWithButton(chatId, message, '💳 Pay Now', payLink);
     } catch (error) {
         console.error('Failed To Send User Notification With Link:', error.message);
     }
@@ -332,8 +401,7 @@ router.post('/create', verifyToken, async (req, res) => {
             sender._id,
             receiver._id,
             amount,
-            note || 'Payment Request',
-            { 
+            {
                 source: 'web',
                 senderMobile: sender.mobile,
                 senderName: sender.fullName,
@@ -351,42 +419,43 @@ router.post('/create', verifyToken, async (req, res) => {
         }
 
         if (receiver.telegramId) {
-            const receiverMessage = 
-`New Invoice Received
-
-Dear ${receiver.fullName || receiver.username},
-
-You have received a payment request.
-
-Amount: ₹${amount.toFixed(2)}
-From: ${sender.fullName || sender.username} (${sender.walletId})
-Invoice ID: ${invoice.invoiceId}
-Transaction ID: ${transactionId}
-Expires In: 5 Minutes
-Note: ${note || 'Payment Request'}
-
-Date: ${dateTime}`;
+            const receiverMessage = buildBox(
+                'Invoice Received',
+                '💰',
+                [
+                    ['Amount',        `₹${amount.toFixed(2)}`,                    '💵'],
+                    ['From',          `${sender.fullName || sender.username}`,    '👤'],
+                    ['Sender Wallet', `${sender.walletId}`,                       '🆔'],
+                    ['Invoice ID',    `${invoice.invoiceId}`,                     '🧾'],
+                    ['Txn ID',        `${transactionId}`,                         '🔖'],
+                    ['Expires In',    '5 Minutes',                                '⏳'],
+                    ['Note',          `${note || 'Payment Request'}`,             '📝'],
+                    ['Date',          `${dateTime}`,                              '📅']
+                ],
+                `Dear ${receiver.fullName || receiver.username}, please pay before it expires.`
+            );
 
             await notifyUserWithLink(receiver.telegramId, receiverMessage, invoice.invoiceId);
         }
 
-        await notifyAdmin(
-`New Invoice Created
-
-Sender: ${sender.fullName || sender.username}
-Sender Wallet: ${sender.walletId}
-Sender Mobile: ${sender.mobile}
-Receiver: ${receiver.fullName || receiver.username}
-Receiver Wallet: ${receiver.walletId}
-Receiver Mobile: ${receiver.mobile}
-Amount: ₹${amount.toFixed(2)}
-Invoice ID: ${invoice.invoiceId}
-Transaction ID: ${transactionId}
-Expires In: 5 Minutes
-Webhook: ${webhook || 'None'}
-
-Date: ${dateTime}`
-        );
+        await notifyAdmin(buildBox(
+            'New Invoice Created',
+            '🧾',
+            [
+                ['Sender',          `${sender.fullName || sender.username}`,    '👤'],
+                ['Sender Wallet',   `${sender.walletId}`,                       '🆔'],
+                ['Sender Mobile',   `${sender.mobile}`,                         '📱'],
+                ['Receiver',        `${receiver.fullName || receiver.username}`, '👥'],
+                ['Receiver Wallet', `${receiver.walletId}`,                     '🆔'],
+                ['Receiver Mobile', `${receiver.mobile}`,                       '📱'],
+                ['Amount',          `₹${amount.toFixed(2)}`,                    '💵'],
+                ['Invoice ID',      `${invoice.invoiceId}`,                     '🧾'],
+                ['Txn ID',          `${transactionId}`,                         '🔖'],
+                ['Expires In',      '5 Minutes',                                '⏳'],
+                ['Webhook',         `${webhook || 'None'}`,                     '🔗'],
+                ['Date',            `${dateTime}`,                              '📅']
+            ]
+        ));
 
         res.json({
             success: true,
@@ -529,13 +598,12 @@ router.post('/pay', verifyToken, async (req, res) => {
 
             await invoice.markAsPaid();
 
-            // ✅ Capture balanceAfter for both users
             const payerBalanceAfter = payer.balance;
             const receiverBalanceAfter = receiver.balance;
 
             const transactionId = invoice.metadata?.transactionId || generateTransactionId();
 
-            // Sender Transaction - invoice_pay_send
+            // Payer Transaction - invoice_pay_send
             await Transaction.create([{
                 tx_id: transactionId,
                 user_id: payer._id,
@@ -603,59 +671,60 @@ router.post('/pay', verifyToken, async (req, res) => {
             await sendWebhook(invoice, 'invoice_paid');
 
             if (receiver.telegramId) {
-                const receiverMessage = 
-`Invoice Paid!
-
-Dear ${receiver.fullName || receiver.username},
-
-Your invoice has been paid successfully.
-
-Amount: ₹${invoice.amount.toFixed(2)}
-Paid By: ${payer.fullName || payer.username} (${payer.walletId})
-Invoice ID: ${invoiceId}
-Transaction ID: ${transactionId}
-New Balance: ₹${receiver.balance.toFixed(2)}
-
-Date: ${dateTime}`;
+                const receiverMessage = buildBox(
+                    'Invoice Paid',
+                    '💸',
+                    [
+                        ['Amount',       `₹${invoice.amount.toFixed(2)}`,        '💵'],
+                        ['Paid By',      `${payer.fullName || payer.username}`,  '👤'],
+                        ['Payer Wallet', `${payer.walletId}`,                    '🆔'],
+                        ['Invoice ID',   `${invoiceId}`,                         '🧾'],
+                        ['Txn ID',       `${transactionId}`,                     '🔖'],
+                        ['New Balance',  `₹${receiver.balance.toFixed(2)}`,      '💳'],
+                        ['Date',         `${dateTime}`,                          '📅']
+                    ],
+                    `Dear ${receiver.fullName || receiver.username}, payment received successfully.`
+                );
 
                 await notifyUser(receiver.telegramId, receiverMessage);
             }
 
             if (payer.telegramId) {
-                const payerMessage = 
-`Invoice Payment Completed
-
-Dear ${payer.fullName || payer.username},
-
-Your invoice payment has been processed.
-
-Amount: ₹${invoice.amount.toFixed(2)}
-To: ${receiver.fullName || receiver.username} (${receiver.walletId})
-Invoice ID: ${invoiceId}
-Transaction ID: ${transactionId}
-New Balance: ₹${payer.balance.toFixed(2)}
-
-Payment completed successfully.`;
+                const payerMessage = buildBox(
+                    'Payment Completed',
+                    '✅',
+                    [
+                        ['Amount',      `₹${invoice.amount.toFixed(2)}`,         '💵'],
+                        ['To',          `${receiver.fullName || receiver.username}`, '👤'],
+                        ['To Wallet',   `${receiver.walletId}`,                  '🆔'],
+                        ['Invoice ID',  `${invoiceId}`,                          '🧾'],
+                        ['Txn ID',      `${transactionId}`,                      '🔖'],
+                        ['New Balance', `₹${payer.balance.toFixed(2)}`,          '💳'],
+                        ['Date',        `${dateTime}`,                           '📅']
+                    ],
+                    'Your invoice payment was successful.'
+                );
 
                 await notifyUser(payer.telegramId, payerMessage);
             }
 
-            await notifyAdmin(
-`Invoice Payment Completed
-
-Paid By: ${payer.fullName || payer.username}
-Paid By Wallet: ${payer.walletId}
-Paid By Mobile: ${payer.mobile}
-Receiver: ${receiver.fullName || receiver.username}
-Receiver Wallet: ${receiver.walletId}
-Receiver Mobile: ${receiver.mobile}
-Amount: ₹${invoice.amount.toFixed(2)}
-Invoice ID: ${invoiceId}
-Transaction ID: ${transactionId}
-Webhook: ${invoice.metadata?.webhook || 'None'}
-
-Date: ${dateTime}`
-            );
+            await notifyAdmin(buildBox(
+                'Invoice Payment Completed',
+                '✅',
+                [
+                    ['Paid By',         `${payer.fullName || payer.username}`,       '👤'],
+                    ['Payer Wallet',    `${payer.walletId}`,                         '🆔'],
+                    ['Payer Mobile',    `${payer.mobile}`,                           '📱'],
+                    ['Receiver',        `${receiver.fullName || receiver.username}`, '👥'],
+                    ['Receiver Wallet', `${receiver.walletId}`,                      '🆔'],
+                    ['Receiver Mobile', `${receiver.mobile}`,                        '📱'],
+                    ['Amount',          `₹${invoice.amount.toFixed(2)}`,             '💵'],
+                    ['Invoice ID',      `${invoiceId}`,                              '🧾'],
+                    ['Txn ID',          `${transactionId}`,                          '🔖'],
+                    ['Webhook',         `${invoice.metadata?.webhook || 'None'}`,    '🔗'],
+                    ['Date',            `${dateTime}`,                               '📅']
+                ]
+            ));
 
             res.json({
                 success: true,
@@ -704,7 +773,7 @@ router.post('/cancel/:invoiceId', verifyToken, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Invoice Not Found' });
         }
 
-        if (invoice.senderId.toString() !== user._id.toString() && 
+        if (invoice.senderId.toString() !== user._id.toString() &&
             invoice.userId.toString() !== user._id.toString()) {
             return res.status(403).json({ success: false, message: 'Unauthorized To Cancel This Invoice' });
         }
@@ -724,15 +793,18 @@ router.post('/cancel/:invoiceId', verifyToken, async (req, res) => {
         const sender = await User.findById(invoice.senderId);
         const receiver = await User.findById(invoice.userId);
 
-        const cancelMessage = 
-`Invoice Cancelled
-
-Amount: ₹${invoice.amount.toFixed(2)}
-Invoice ID: ${invoiceId}
-Transaction ID: ${invoice.metadata?.transactionId || 'N/A'}
-Reason: ${invoice.notes}
-
-Date: ${dateTime}`;
+        const cancelMessage = buildBox(
+            'Invoice Cancelled',
+            '🚫',
+            [
+                ['Amount',     `₹${invoice.amount.toFixed(2)}`,              '💵'],
+                ['Invoice ID', `${invoiceId}`,                               '🧾'],
+                ['Txn ID',     `${invoice.metadata?.transactionId || 'N/A'}`, '🔖'],
+                ['Reason',     `${invoice.notes}`,                           '📝'],
+                ['Date',       `${dateTime}`,                                '📅']
+            ],
+            'This invoice is no longer payable.'
+        );
 
         if (sender && sender.telegramId) await notifyUser(sender.telegramId, cancelMessage);
         if (receiver && receiver.telegramId) await notifyUser(receiver.telegramId, cancelMessage);
@@ -899,7 +971,7 @@ router.get('/user-by-apikey/:apiKey', async (req, res) => {
 // ============================================
 router.post('/public/create', async (req, res) => {
     try {
-        const { 
+        const {
             api_key, amount, webhook, txt_id, expire_after, remark,
             sender_mobile, sender_name, user_id
         } = req.body;
@@ -916,7 +988,7 @@ router.post('/public/create', async (req, res) => {
         const receiver = authResult.user;
 
         let sender = null;
-        
+
         if (sender_mobile) sender = await User.findOne({ mobile: sender_mobile });
         if (!sender && user_id) sender = await User.findOne({ telegramId: user_id });
         if (!sender && sender_name) sender = await User.findOne({ fullName: sender_name });
@@ -938,7 +1010,6 @@ router.post('/public/create', async (req, res) => {
         let expireMinutes = parseInt(expire_after) || 30;
         if (expireMinutes < 15 || expireMinutes > 120) expireMinutes = 30;
 
-        const invoiceId = generatePublicInvoiceId();
         const transactionId = generateTransactionId();
         const expiresAt = new Date(Date.now() + expireMinutes * 60 * 1000);
 
@@ -968,37 +1039,42 @@ router.post('/public/create', async (req, res) => {
 
         const dateTime = getCurrentDateTime();
 
-        await notifyAdmin(
-`Public API Invoice Created
-
-Sender: ${sender.fullName}
-Sender Wallet: ${sender.walletId}
-Sender Mobile: ${sender.mobile}
-Receiver: ${receiver.fullName}
-Receiver Wallet: ${receiver.walletId}
-Receiver Mobile: ${receiver.mobile}
-Amount: ₹${amount.toFixed(2)}
-Invoice ID: ${invoice.invoiceId}
-Transaction ID: ${transactionId}
-Pay Link: ${payLink}
-Remark: ${remark || 'N/A'}
-Webhook: ${webhook || 'None'}
-Date: ${dateTime}`
-        );
+        await notifyAdmin(buildBox(
+            'Public API Invoice Created',
+            '🌐',
+            [
+                ['Sender',          `${sender.fullName}`,     '👤'],
+                ['Sender Wallet',   `${sender.walletId}`,     '🆔'],
+                ['Sender Mobile',   `${sender.mobile}`,       '📱'],
+                ['Receiver',        `${receiver.fullName}`,   '👥'],
+                ['Receiver Wallet', `${receiver.walletId}`,   '🆔'],
+                ['Receiver Mobile', `${receiver.mobile}`,     '📱'],
+                ['Amount',          `₹${amount.toFixed(2)}`,  '💵'],
+                ['Invoice ID',      `${invoice.invoiceId}`,   '🧾'],
+                ['Txn ID',          `${transactionId}`,       '🔖'],
+                ['Pay Link',        `${payLink}`,             '🔗'],
+                ['Remark',          `${remark || 'N/A'}`,     '📝'],
+                ['Webhook',         `${webhook || 'None'}`,   '🔗'],
+                ['Date',            `${dateTime}`,            '📅']
+            ]
+        ));
 
         if (sender.telegramId) {
-            const userMessage = 
-`Invoice Created
-
-Amount: ₹${amount.toFixed(2)}
-Invoice ID: ${invoice.invoiceId}
-Transaction ID: ${transactionId}
-Sender: ${sender.fullName} (${sender.walletId})
-Receiver: ${receiver.fullName} (${receiver.walletId})
-Expires In: ${expireMinutes} Minutes
-Remark: ${remark || 'N/A'}
-
-Date: ${dateTime}`;
+            const userMessage = buildBox(
+                'Invoice Created',
+                '🧾',
+                [
+                    ['Amount',     `₹${amount.toFixed(2)}`,                      '💵'],
+                    ['Invoice ID', `${invoice.invoiceId}`,                       '🧾'],
+                    ['Txn ID',     `${transactionId}`,                           '🔖'],
+                    ['Sender',     `${sender.fullName} (${sender.walletId})`,    '👤'],
+                    ['Receiver',   `${receiver.fullName} (${receiver.walletId})`,'👥'],
+                    ['Expires In', `${expireMinutes} Minutes`,                   '⏳'],
+                    ['Remark',     `${remark || 'N/A'}`,                         '📝'],
+                    ['Date',       `${dateTime}`,                                '📅']
+                ],
+                'Tap the Pay Now button below to complete payment.'
+            );
 
             await notifyUserWithLink(sender.telegramId, userMessage, invoice.invoiceId);
         }
@@ -1150,7 +1226,7 @@ router.get('/public/status/:invoiceId', async (req, res) => {
         const body = { invoice_id: invoiceId, api_key: api_key };
         req.body = body;
         return router.handle(req, res);
-        
+
     } catch (error) {
         console.error('Public API Status (GET) Error:', error.message);
         res.status(500).json({ ok: false, message: 'Failed To Check Invoice Status: ' + error.message });
@@ -1183,7 +1259,7 @@ router.get('/public/transaction/:txnId', async (req, res) => {
                 .populate('user_id', 'fullName username mobile walletId')
                 .populate('sender_id', 'fullName username mobile walletId')
                 .populate('receiver_id', 'fullName username mobile walletId');
-                
+
                 if (txn) {
                     return res.status(200).json({
                         success: true,
