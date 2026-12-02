@@ -14,6 +14,200 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+
+// =========================================================
+// CLOUDFLARE TURNSTILE — GLOBAL SERVER ACCESS GATE
+// All browser/API/static routes require a verified access cookie.
+// Telegram's inbound webhook is exempt because Telegram cannot
+// complete an interactive challenge; its secret-token check remains.
+// Required Vercel env vars:
+//   CLOUDFLARE_TURNSTILE_SITE_KEY
+//   CLOUDFLARE_TURNSTILE_SECRET_KEY
+// =========================================================
+const TURNSTILE_SITE_KEY = process.env.CLOUDFLARE_TURNSTILE_SITE_KEY;
+const TURNSTILE_SECRET_KEY = process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
+const TURNSTILE_COOKIE_NAME = '__Host-cf_verified';
+const TURNSTILE_SESSION_MS = 4 * 60 * 60 * 1000;
+
+function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+}
+
+function createTurnstileCookieSignature(expiresAt) {
+    return crypto.createHmac('sha256', TURNSTILE_SECRET_KEY)
+        .update(String(expiresAt))
+        .digest('hex');
+}
+
+function isTurnstileCookieValid(req) {
+    if (!TURNSTILE_SECRET_KEY) return false;
+
+    const cookieHeader = req.headers.cookie || '';
+    const entry = cookieHeader.split(';').map(v => v.trim())
+        .find(v => v.startsWith(TURNSTILE_COOKIE_NAME + '='));
+    if (!entry) return false;
+
+    let value;
+    try {
+        value = decodeURIComponent(entry.slice(TURNSTILE_COOKIE_NAME.length + 1));
+    } catch {
+        return false;
+    }
+
+    const parts = value.split('.');
+    if (parts.length !== 2) return false;
+
+    const expiresAt = Number(parts[0]);
+    const signature = parts[1];
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return false;
+
+    const expected = createTurnstileCookieSignature(expiresAt);
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length) return false;
+
+    try {
+        return crypto.timingSafeEqual(a, b);
+    } catch {
+        return false;
+    }
+}
+
+function renderTurnstileChallenge(req, res, redirectTo, errorMessage) {
+    const safeRedirect = typeof redirectTo === 'string' &&
+        redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+        ? redirectTo : '/';
+
+    res.status(403);
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.type('html');
+    return res.send(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security Verification</title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;color:#f8fafc;font-family:Arial,sans-serif;padding:20px}
+.card{width:min(100%,420px);padding:30px 24px;border:1px solid #263449;border-radius:18px;background:#111c2e;text-align:center;box-shadow:0 18px 55px #0005}
+h1{font-size:23px;margin:0 0 10px}p{color:#aebbd0;line-height:1.5;font-size:14px}
+.widget{display:flex;justify-content:center;margin:24px 0 16px;min-height:65px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:700;font-size:15px;cursor:pointer}
+.error{color:#fca5a5}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>Security Verification</h1>
+<p>Complete the Cloudflare verification to continue to this website.</p>
+${errorMessage ? '<p class="error">' + escapeHtml(errorMessage) + '</p>' : ''}
+<form method="POST" action="/__cf_verify">
+<input type="hidden" name="redirect" value="${escapeHtml(safeRedirect)}">
+<div class="widget">
+<div class="cf-turnstile" data-sitekey="${escapeHtml(TURNSTILE_SITE_KEY)}" data-action="server_access" data-theme="dark"></div>
+</div>
+<button type="submit">Verify &amp; Continue</button>
+</form>
+</main>
+</body>
+</html>`);
+}
+
+// This is the only public verification endpoint. The token is verified
+// server-side with Cloudflare before a signed HttpOnly session cookie is set.
+app.post('/__cf_verify', async (req, res) => {
+    if (!TURNSTILE_SITE_KEY || !TURNSTILE_SECRET_KEY) {
+        return res.status(503).send('Cloudflare Turnstile is not configured on the server.');
+    }
+
+    const token = req.body && req.body['cf-turnstile-response'];
+    const redirectTo = req.body && req.body.redirect;
+
+    if (typeof token !== 'string' || token.length < 10 || token.length > 2048) {
+        return renderTurnstileChallenge(req, res, redirectTo, 'Please complete the Cloudflare verification.');
+    }
+
+    try {
+        const body = new URLSearchParams();
+        body.set('secret', TURNSTILE_SECRET_KEY);
+        body.set('response', token);
+
+        const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body
+        });
+
+        if (!verifyResponse.ok) {
+            return res.status(502).send('Cloudflare verification service is temporarily unavailable. Please try again.');
+        }
+
+        const verification = await verifyResponse.json();
+        const requestHostname = String(req.hostname || '').toLowerCase();
+        const verifiedHostname = String(verification.hostname || '').toLowerCase();
+
+        if (!verification.success ||
+            verification.action !== 'server_access' ||
+            !verifiedHostname ||
+            verifiedHostname !== requestHostname) {
+            return renderTurnstileChallenge(req, res, redirectTo, 'Verification failed. Please try again.');
+        }
+
+        const expiresAt = Date.now() + TURNSTILE_SESSION_MS;
+        const signedValue = expiresAt + '.' + createTurnstileCookieSignature(expiresAt);
+        const secureFlag = (process.env.NODE_ENV === 'production' || req.secure) ? '; Secure' : '';
+
+        res.setHeader('Set-Cookie',
+            TURNSTILE_COOKIE_NAME + '=' + encodeURIComponent(signedValue) +
+            '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' +
+            Math.floor(TURNSTILE_SESSION_MS / 1000) + secureFlag
+        );
+
+        const safeRedirect = typeof redirectTo === 'string' &&
+            redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+            ? redirectTo : '/';
+        return res.redirect(303, safeRedirect);
+    } catch (error) {
+        console.error('[TURNSTILE] Verification request failed:', error.message);
+        return res.status(502).send('Cloudflare verification failed temporarily. Please try again.');
+    }
+});
+
+// Global gate: placed before every application route and static file.
+app.use((req, res, next) => {
+    // Telegram server-to-server webhook has its own mandatory secret-token validation.
+    if (req.method === 'POST' && req.path === '/api/tg/webhook') {
+        return next();
+    }
+
+    if (!TURNSTILE_SITE_KEY || !TURNSTILE_SECRET_KEY) {
+        return res.status(503).json({
+            success: false,
+            verification_required: true,
+            message: 'Cloudflare Turnstile is not configured on the server.'
+        });
+    }
+
+    if (isTurnstileCookieValid(req)) {
+        return next();
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') &&
+        req.accepts('html')) {
+        return renderTurnstileChallenge(req, res, req.originalUrl, null);
+    }
+
+    res.set('Cache-Control', 'no-store');
+    return res.status(403).json({
+        success: false,
+        verification_required: true,
+        message: 'Cloudflare verification is required. Open the website and complete verification first.'
+    });
+});
+
 const PORT = process.env.PORT || 3000;
 const ADMIN_WALLET_ID = process.env.ADMIN_WALLET_ID;
 const SETUP_SECRET = process.env.SETUP_SECRET;
