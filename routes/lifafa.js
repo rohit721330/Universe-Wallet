@@ -65,7 +65,7 @@ function VerifyTelegramWebAppInitData(InitData) {
             .sort((A, B) => A[0].localeCompare(B[0]))
             .map(([Key, Value]) => `${Key}=${Value}`)
             .join('\\n');
-        const SecretKey = Crypto.createHmac('sha256', 'WebAppData').update(BotToken).digest();
+        const SecretKey = Crypto.createHmac('sha256', BotToken).update('WebAppData').digest();
         const ExpectedHash = Crypto.createHmac('sha256', SecretKey).update(DataCheckString).digest('hex');
         const ExpectedBuffer = Buffer.from(ExpectedHash, 'hex');
         const SuppliedBuffer = Buffer.from(SuppliedHash, 'hex');
