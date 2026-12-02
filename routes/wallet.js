@@ -216,68 +216,16 @@ router.get('/balance', verifyToken, async (req, res) => {
 });
 
 // ============================================
-// CREATE TRANSACTION (For Games)
+// CREATE TRANSACTION (Disabled: client input is not authoritative)
 // ============================================
+// Wallet credits/debits must only be created by trusted server-side
+// game/payment services after independently verifying the result.
+// A signed-in user's request must never directly change their balance.
 router.post('/transaction', verifyToken, async (req, res) => {
-    try {
-        const user = req.user;
-        const { type, amount, remark, status = 'success', metadata = {} } = req.body;
-
-        if (!type || !amount || amount <= 0) {
-            return res.status(400).json({ status: 'error', message: 'Invalid Transaction Data' });
-        }
-
-        let newBalance = parseFloat(user.balance) || 0;
-        const parsedAmount = parseFloat(amount);
-
-        if (type === 'game_win' || type === 'win') {
-            newBalance = newBalance + parsedAmount;
-            user.balance = newBalance;
-        } else if (type === 'game_loss' || type === 'loss') {
-            newBalance = newBalance - parsedAmount;
-            user.balance = newBalance;
-        }
-
-        await user.save();
-
-        const transaction = new Transaction({
-            user_id: user._id,
-            sender_id: user._id,
-            receiver_id: user._id,
-            amount: parsedAmount,
-            type: type,
-            status: status || 'success',
-            remark: remark || '',
-            description: remark || '',
-            tx_time: new Date(),
-            metadata: {
-                ...metadata,
-                transactionType: type,
-                source: 'game',
-                balanceAfter: newBalance,
-                method: (type === 'game_win' || type === 'game_loss') ? 'Game' : 'Transfer',
-                category: type === 'game_win' ? 'Game win' : (type === 'game_loss' ? 'Game loss' : 'transfer')
-            }
-        });
-
-        await transaction.save();
-
-        res.json({
-            status: 'success',
-            transaction: {
-                _id: transaction._id,
-                amount: transaction.amount,
-                type: transaction.type,
-                remark: transaction.remark,
-                tx_time: transaction.tx_time
-            },
-            newBalance: parseFloat(user.balance) || 0
-        });
-
-    } catch (error) {
-        console.error('❌ Create transaction error:', error);
-        res.status(500).json({ status: 'error', message: 'Failed To Create Transaction: ' + error.message });
-    }
+    return res.status(403).json({
+        status: 'error',
+        message: 'Client-submitted wallet transactions are disabled. Game results must be verified server-side.'
+    });
 });
 
 // ============================================
