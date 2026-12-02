@@ -10,7 +10,7 @@ const userSchema = new mongoose.Schema({
     mobile: { type: String, required: [true, 'Mobile number is required'], trim: true, match: [/^[0-9]{10}$/, 'Please enter a valid 10-digit mobile number'] },
     email: { type: String, required: [true, 'Email address is required'], trim: true, lowercase: true, match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'] },
     telegramId: { type: String, trim: true },
-    password: { type: String, required: [true, 'Password is required'] },
+    password: { type: String, required: [true, 'Password is required'], select: false },
     passwordChangedAt: { type: Date, default: null },
     pin: { type: String, default: null },
     pin_set: { type: Boolean, default: false },
@@ -205,7 +205,8 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
         { _id: this._id, password: storedPassword },
         { $set: { password: hashedPassword } }
     );
-    if (result.matchedCount === 1) this.password = hashedPassword;
+    if (result.matchedCount !== 1) return false;
+    this.password = hashedPassword;
     return true;
 };
 
