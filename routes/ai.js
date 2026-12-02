@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 // ============================================
@@ -128,17 +129,20 @@ function getRuleBasedReply(message) {
 // ============================================
 // POST /ai/chat — Main Chat Endpoint
 // ============================================
-router.post('/chat', async (req, res) => {
+const aiChatLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { status: 'error', message: 'Too many AI requests. Please try again later.' }
+});
+
+router.post('/chat', aiChatLimiter, async (req, res) => {
     try {
         const { message, history } = req.body;
 
-        console.log('📥 AI Chat Request:', {
-            message: message?.substring(0, 50),
-            historyLength: history?.length || 0
-        });
-
-        // Validate message
-        if (!message || !message.trim()) {
+        // Validate message type before calling string methods.
+        if (typeof message !== 'string' || !message.trim()) {
             return res.status(400).json({
                 status: 'error',
                 message: 'Message is required'
@@ -153,6 +157,21 @@ router.post('/chat', async (req, res) => {
             });
         }
 
+        // Client history is untrusted: only accept bounded user/assistant text.
+        // In particular, never allow caller-supplied system/developer/tool roles.
+        const safeHistory = Array.isArray(history)
+            ? history.filter(item => item &&
+                (item.role === 'user' || item.role === 'assistant') &&
+                typeof item.content === 'string')
+                .slice(-10)
+                .map(item => ({ role: item.role, content: item.content.slice(0, 1000) }))
+            : [];
+
+        console.log('📥 AI Chat Request:', {
+            message: message.substring(0, 50),
+            historyLength: safeHistory.length
+        });
+
         // ============================================
         // TRY REAL AI FIRST (if API configured)
         // ============================================
@@ -160,7 +179,7 @@ router.post('/chat', async (req, res) => {
             try {
                 const messages = [
                     { role: 'system', content: SYSTEM_PROMPT },
-                    ...(Array.isArray(history) ? history.slice(-10) : []),
+                    ...safeHistory,
                     { role: 'user', content: message }
                 ];
 
