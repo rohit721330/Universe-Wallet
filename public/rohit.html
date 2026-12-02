@@ -413,6 +413,110 @@ body { padding-bottom: 32px; }
     .card { padding: 16px; }
 }
 
+
+/* PREMIUM BUTTON INTERACTIONS */
+:root {
+    --btn-ease: cubic-bezier(.2,.8,.2,1);
+}
+button, .btn, .btn-approve, .btn-reject, .btn-delete, .btn-view, .btn-adjust,
+.btn-confirm, .btn-cancel, .btn-pattern, .menu-item {
+    -webkit-tap-highlight-color: transparent;
+}
+.btn, .btn-approve, .btn-reject, .btn-delete, .btn-view, .btn-adjust,
+.btn-confirm, .btn-cancel, .btn-pattern {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transform: translateZ(0);
+    transition: transform .28s var(--btn-ease), box-shadow .28s var(--btn-ease),
+                filter .28s var(--btn-ease), border-color .28s var(--btn-ease);
+}
+.btn::after, .btn-approve::after, .btn-reject::after, .btn-delete::after,
+.btn-view::after, .btn-adjust::after, .btn-confirm::after, .btn-cancel::after,
+.btn-pattern::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 18%, rgba(255,255,255,.24) 48%, transparent 76%);
+    transform: translateX(-140%);
+    transition: transform .7s var(--btn-ease);
+}
+.btn:hover, .btn-approve:hover, .btn-reject:hover, .btn-delete:hover,
+.btn-view:hover, .btn-adjust:hover, .btn-confirm:hover, .btn-cancel:hover,
+.btn-pattern:hover {
+    transform: translateY(-3px) scale(1.012);
+    filter: saturate(1.12) brightness(1.035);
+    animation: pulse 8s infinite;
+}
+.btn:hover::after, .btn-approve:hover::after, .btn-reject:hover::after,
+.btn-delete:hover::after, .btn-view:hover::after, .btn-adjust:hover::after,
+.btn-confirm:hover::after, .btn-cancel:hover::after, .btn-pattern:hover::after {
+    transform: translateX(140%);
+}
+.btn:active, .btn-approve:active, .btn-reject:active, .btn-delete:active,
+.btn-view:active, .btn-adjust:active, .btn-confirm:active, .btn-cancel:active,
+.btn-pattern:active {
+    transform: translateY(0) scale(.975);
+    animation: none;
+    filter: brightness(.96);
+}
+.btn:focus-visible, .btn-approve:focus-visible, .btn-reject:focus-visible,
+.btn-delete:focus-visible, .btn-view:focus-visible, .btn-adjust:focus-visible,
+.btn-confirm:focus-visible, .btn-cancel:focus-visible, .btn-pattern:focus-visible,
+.menu-item:focus-visible {
+    outline: 3px solid rgba(49,87,213,.28);
+    outline-offset: 3px;
+}
+.btn-primary {
+    background: linear-gradient(115deg, #294fc5 0%, #426fe8 48%, #3157d5 100%);
+    background-size: 180% 180%;
+    box-shadow: 0 5px 13px rgba(49,87,213,.2), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.btn-primary:hover {
+    background-position: 100% 50%;
+    box-shadow: 0 9px 22px rgba(49,87,213,.3), 0 0 0 4px rgba(49,87,213,.075);
+}
+.btn-success:hover { box-shadow: 0 8px 20px rgba(22,132,91,.24), 0 0 0 4px rgba(22,132,91,.07); }
+.btn-danger:hover, .btn-delete:hover, .btn-reject:hover { box-shadow: 0 8px 20px rgba(214,69,69,.22), 0 0 0 4px rgba(214,69,69,.07); }
+.btn-secondary:hover, .btn-view:hover, .btn-cancel:hover { box-shadow: 0 7px 18px rgba(31,48,78,.1), 0 0 0 3px rgba(49,87,213,.055); }
+.btn-approve:hover { box-shadow: 0 8px 20px rgba(22,132,91,.24), 0 0 0 4px rgba(22,132,91,.07); }
+.btn-adjust:hover { box-shadow: 0 8px 20px rgba(114,86,201,.22), 0 0 0 4px rgba(114,86,201,.07); }
+.menu-item {
+    transition: background .22s var(--btn-ease), color .22s var(--btn-ease),
+                transform .22s var(--btn-ease), box-shadow .22s var(--btn-ease);
+}
+.menu-item:not(.active):hover {
+    transform: translateX(4px);
+    background: #f1f4fb;
+    color: #294fc5;
+}
+.menu-item.active {
+    box-shadow: inset 3px 0 #3157d5, 0 4px 12px rgba(49,87,213,.07);
+}
+button:disabled, .btn:disabled {
+    cursor: not-allowed !important;
+    transform: none !important;
+    animation: none !important;
+    filter: grayscale(.15) opacity(.65);
+    box-shadow: none !important;
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(49,87,213,.10); }
+    50% { box-shadow: 0 0 0 7px rgba(49,87,213,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .btn, .btn-approve, .btn-reject, .btn-delete, .btn-view, .btn-adjust,
+    .btn-confirm, .btn-cancel, .btn-pattern, .menu-item {
+        animation: none !important;
+        transition: none !important;
+    }
+    .btn::after, .btn-approve::after, .btn-reject::after, .btn-delete::after,
+    .btn-view::after, .btn-adjust::after, .btn-confirm::after, .btn-cancel::after,
+    .btn-pattern::after { display: none !important; }
+}
+
 </style>
 </head>
 <body>
