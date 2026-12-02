@@ -780,31 +780,11 @@ router.get('/transaction/:txnId', verifyToken, async (req, res) => {
 });
 
 // ============================================
-// PUBLIC: GET SINGLE TRANSACTION
-// ============================================
-router.get('/public/transaction/:txnId', async (req, res) => {
-    try {
-        const { txnId } = req.params;
-
-        const transaction = await Transaction.findOne({ tx_id: txnId })
-            .populate('sender_id', 'fullName username walletId')
-            .populate('receiver_id', 'fullName username walletId')
-            .populate('user_id', 'fullName username walletId');
-
-        if (!transaction) {
-            return res.status(200).json({ success: false, message: 'Transaction Not Found' });
-        }
-
-        const txnObj = transaction.toObject();
-        delete txnObj.metadata?.senderApiKey;
-        delete txnObj.metadata?.receiverApiKey;
-
-        res.status(200).json({ success: true, transaction: txnObj });
-    } catch (error) {
-        console.error('Public Transaction Error:', error.message);
-        res.status(500).json({ success: false, message: 'Failed To Fetch Transaction Details' });
-    }
-});
+// Public transaction lookup disabled: an ID alone is not proof of ownership.
+router.get('/public/transaction/:txnId', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_TRANSACTION_LOOKUP_DISABLED',
+    message: 'Public transaction lookup is disabled. Sign in to view your transactions.'
+}));
 
 // ============================================
 // GET MY API KEY
