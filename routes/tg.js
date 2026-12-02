@@ -5,6 +5,7 @@ const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const crypto = require('crypto');
+const { adminAuth } = require('../middleware/admin');
 require('dotenv').config();
 
 // ============================================================
@@ -107,9 +108,9 @@ async function getUserFromToken(req) {
     const decoded = jwt.verify(token, JWT_SECRET);
     
     const user = await User.findById(decoded.userId);
-    if (!user) {
-        logError(`User Not Found: ${decoded.userId}`);
-        throw new Error('User Not Found');
+    if (!user || user.isDeleted || user.isBlocked || user.isActive === false) {
+        logError(`User Missing Or Inactive: ${decoded.userId}`);
+        throw new Error('User Not Found Or Inactive');
     }
 
     logInfo(`User Authenticated: ${user.fullName || user.mobile}`);
@@ -444,7 +445,7 @@ To Link, Please Try To Contact Support Team.`;
 // ============================================================
 // ROUTE: SET WEBHOOK
 // ============================================================
-router.post('/set-webhook', async (req, res) => {
+router.post('/set-webhook', adminAuth, async (req, res) => {
     try {
         if (!BOT_TOKEN) {
             logError('BOT_TOKEN Is Not Configured');
@@ -474,7 +475,7 @@ router.post('/set-webhook', async (req, res) => {
 // ============================================================
 // ROUTE: CLEANUP EXPIRED OTPS
 // ============================================================
-router.post('/cleanup-otps', (req, res) => {
+router.post('/cleanup-otps', adminAuth, (req, res) => {
     const now = Date.now();
     let count = 0;
     for (const [key, value] of otpStore.entries()) {
