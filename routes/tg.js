@@ -488,19 +488,46 @@ router.post('/cleanup-otps', auth, (req, res) => {
     }
 
     const now = Date.now();
-    let count = 0;
+    let telegramOtpCount = 0;
+    let pinOtpCount = 0;
+    let verifiedPinCount = 0;
+
     for (const [key, value] of otpStore.entries()) {
         if (!value || now > value.expiresAt) {
             otpStore.delete(key);
-            count++;
+            telegramOtpCount++;
         }
     }
 
-    logInfo(`Cleaned Up ${count} Expired OTPs`);
+    if (global.pinOtpStore && typeof global.pinOtpStore.entries === 'function') {
+        for (const [key, value] of global.pinOtpStore.entries()) {
+            if (!value || now > value.expires) {
+                global.pinOtpStore.delete(key);
+                pinOtpCount++;
+            }
+        }
+    }
+
+    if (global.pinOtpVerifiedStore && typeof global.pinOtpVerifiedStore.entries === 'function') {
+        for (const [key, value] of global.pinOtpVerifiedStore.entries()) {
+            if (!value || now > value.expires) {
+                global.pinOtpVerifiedStore.delete(key);
+                verifiedPinCount++;
+            }
+        }
+    }
+
+    const count = telegramOtpCount + pinOtpCount + verifiedPinCount;
+    logInfo(`Cleaned Up ${count} Expired OTP Records`);
     return res.json({
         success: true,
-        message: `Cleaned Up ${count} Expired OTPs`,
-        count
+        message: `Cleaned Up ${count} Expired OTP Records`,
+        count,
+        details: {
+            telegramOtps: telegramOtpCount,
+            pinOtps: pinOtpCount,
+            verifiedPinSessions: verifiedPinCount
+        }
     });
 });
 
