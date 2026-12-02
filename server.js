@@ -83,9 +83,7 @@ function logSetupAttempt(tag, req, success, reason) {
         ? 'header'
         : (req.body && req.body.secret)
             ? 'body'
-            : req.query && req.query.secret
-                ? 'query'
-                : 'none';
+            : 'none';
     const status = success ? '✅' : '❌';
     console.log(`[${new Date().toISOString()}] [${tag}] ${status} IP: ${ip} | Source: ${source} | ${reason}`);
 }
