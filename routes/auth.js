@@ -1103,52 +1103,30 @@ router.get('/me', verifyToken, async (req, res) => {
 });
 
 // =========================================================
-// GET USER BY API KEY
+// PUBLIC ACCOUNT LOOKUPS DISABLED
+// API keys, Telegram IDs and mobile numbers are identifiers, not authorization.
+// These routes previously exposed account-linked personal data.
 // =========================================================
-router.get('/user-by-apikey/:apiKey', async (req, res) => {
-    try {
-        const { apiKey } = req.params;
-        if (!apiKey) return res.status(200).json({ success: false, message: 'API Key is required' });
+router.get('/user-by-apikey/:apiKey', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_USER_LOOKUP_DISABLED',
+    message: 'Public user lookup is disabled. Use an authenticated API integration.'
+}));
 
-        const user = await User.findOne({ apiKey: apiKey, isDeleted: false });
-        if (!user) return res.status(200).json({ success: false, message: 'User not found with this API Key' });
+router.get('/user-by-telegram/:tgid', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_USER_LOOKUP_DISABLED',
+    message: 'Public user lookup is disabled.'
+}));
 
-        return res.status(200).json({
-            success: true,
-            mobile: user.mobile,
-            fullName: user.fullName,
-            walletId: user.walletId,
-            balance: user.balance
-        });
-    } catch (error) {
-        console.error('❌ Get User By API Key Error:', error);
-        return res.status(200).json({ success: false, message: 'Server error. Please try again.' });
-    }
-});
+router.get('/user-by-mobile/:mobile', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_USER_LOOKUP_DISABLED',
+    message: 'Public user lookup is disabled.'
+}));
 
-// =========================================================
-// GET USER BY TELEGRAM ID
-// =========================================================
-router.get('/user-by-telegram/:tgid', async (req, res) => {
-    try {
-        const { tgid } = req.params;
-        if (!tgid) return res.status(200).json({ success: false, message: 'Telegram ID is required' });
-
-        const user = await User.findOne({ telegramId: tgid, isDeleted: false });
-        if (!user) return res.status(200).json({ success: false, message: 'User not found' });
-
-        return res.status(200).json({
-            success: true,
-            mobile: user.mobile,
-            fullName: user.fullName,
-            walletId: user.walletId,
-            balance: user.balance
-        });
-    } catch (error) {
-        console.error('❌ Get User By Telegram Error:', error);
-        return res.status(200).json({ success: false, message: 'Server error. Please try again.' });
-    }
-});
+// Telegram IDs alone do not prove account ownership.
+router.post('/telegram-login', loginLimiter, (req, res) => res.status(410).json({
+    success: false, code: 'TELEGRAM_ID_LOGIN_DISABLED',
+    message: 'Telegram ID-only login is disabled. Please use verified OTP login.'
+}));
 
 // =========================================================
 // VERIFY TOKEN
