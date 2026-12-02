@@ -1,6 +1,7 @@
 // FILE: routes/admin.js
 const express = require('express');
 const router = express.Router();
+const { rateLimit } = require('express-rate-limit');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
@@ -212,27 +213,57 @@ async function verifyAdminToken(req, res, next) {
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
             return res.status(401).json({ success: false, message: 'No Token Provided.' });
         }
-        const token = authHeader.split(' ')[1];
+
+        const token = authHeader.slice(7).trim();
+        if (!token) {
+            return res.status(401).json({ success: false, message: 'No Token Provided.' });
+        }
+
+        let decoded;
         try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (!decoded.isAdmin || decoded.tokenType !== 'admin_jwt') {
-                return res.status(403).json({ success: false, message: 'Access Denied.' });
-            }
-            req.user = {
-                isAdmin: true,
-                adminDbId: decoded.adminDbId,
-                walletId: decoded.walletId,
-                fullName: decoded.fullName,
-                role: decoded.role,
-                tokenType: 'admin_jwt'
-            };
-            return next();
+            decoded = jwt.verify(token, JWT_SECRET);
         } catch (jwtError) {
             if (jwtError.name === 'TokenExpiredError') {
                 return res.status(401).json({ success: false, message: 'Token Has Expired.' });
             }
             return res.status(401).json({ success: false, message: 'Invalid Token.' });
         }
+
+        if (!decoded.isAdmin || decoded.tokenType !== 'admin_jwt' || !decoded.adminDbId ||
+            !mongoose.Types.ObjectId.isValid(String(decoded.adminDbId))) {
+            return res.status(403).json({ success: false, message: 'Access Denied.' });
+        }
+
+        // Never trust role, walletId or status claims embedded in a JWT.
+        // Re-read the admin on every request so blocked/deactivated/deleted
+        // accounts and changed roles take effect immediately.
+        const admin = await Admin.findById(decoded.adminDbId)
+            .select('_id adminId walletId fullName mobile email telegramId role isActive isBlocked')
+            .lean();
+
+        if (!admin) {
+            return res.status(401).json({ success: false, message: 'Admin Account Not Found. Please Login Again.' });
+        }
+        if (admin.isBlocked) {
+            return res.status(403).json({ success: false, message: 'Account Blocked.' });
+        }
+        if (!admin.isActive) {
+            return res.status(403).json({ success: false, message: 'Account Inactive.' });
+        }
+        if (!['super_admin', 'admin', 'moderator'].includes(admin.role)) {
+            return res.status(403).json({ success: false, message: 'Invalid Admin Role.' });
+        }
+
+        req.admin = admin;
+        req.user = {
+            isAdmin: true,
+            adminDbId: String(admin._id),
+            walletId: admin.walletId,
+            fullName: admin.fullName,
+            role: admin.role,
+            tokenType: 'admin_jwt'
+        };
+        return next();
     } catch (error) {
         logError(tag, 'Token verification error', error);
         return res.status(500).json({ success: false, message: 'Auth Error.' });
@@ -240,9 +271,36 @@ async function verifyAdminToken(req, res, next) {
 }
 
 // ============================================
+// ADMIN LOGIN RATE LIMITERS
+// ============================================
+const adminPatternLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: 'ADMIN_PATTERN_RATE_LIMITED',
+        message: 'Too many pattern attempts. Please try again after 15 minutes.'
+    }
+});
+
+const adminCredentialLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: 'ADMIN_LOGIN_RATE_LIMITED',
+        message: 'Too many admin login attempts. Please try again after 15 minutes.'
+    }
+});
+
+// ============================================
 // LOGIN STEP 1: PATTERN
 // ============================================
-router.post('/login-step1', async (req, res) => {
+router.post('/login-step1', adminPatternLimiter, async (req, res) => {
     const tag = 'LOGIN_STEP1';
     logRequest(req, tag);
     try {
@@ -390,7 +448,7 @@ async function _processAdminCredentialLogin(req, res, tag, lookupQuery, lookupLa
     }
 }
 
-router.post('/login-step2', async (req, res) => {
+router.post('/login-step2', adminCredentialLimiter, async (req, res) => {
     const { mobile } = req.body || {};
     if (!mobile || !/^[0-9]{10}$/.test(mobile)) {
         return res.status(400).json({ success: false, message: 'Valid 10-digit mobile required.' });
@@ -398,7 +456,7 @@ router.post('/login-step2', async (req, res) => {
     return _processAdminCredentialLogin(req, res, 'LOGIN_STEP2', { mobile: mobile.trim() }, 'Mobile');
 });
 
-router.post('/login-step3', async (req, res) => {
+router.post('/login-step3', adminCredentialLimiter, async (req, res) => {
     const { telegramId } = req.body || {};
     if (!telegramId || String(telegramId).trim() === '') {
         return res.status(400).json({ success: false, message: 'Telegram ID required.' });
@@ -406,7 +464,7 @@ router.post('/login-step3', async (req, res) => {
     return _processAdminCredentialLogin(req, res, 'LOGIN_STEP3', { telegramId: String(telegramId).trim() }, 'Telegram ID');
 });
 
-router.post('/login-step4', async (req, res) => {
+router.post('/login-step4', adminCredentialLimiter, async (req, res) => {
     const { walletId } = req.body || {};
     if (!walletId || String(walletId).trim() === '') {
         return res.status(400).json({ success: false, message: 'Wallet ID required.' });
