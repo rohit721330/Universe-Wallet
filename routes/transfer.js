@@ -1,8 +1,8 @@
 // FILE: routes/transfer.js
 const router = require('express').Router();
-const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const { auth: verifyToken } = require('../middleware/auth');
 const Transaction = require('../models/Transaction');
 const axios = require('axios');
 require('dotenv').config();
@@ -10,7 +10,6 @@ require('dotenv').config();
 // ============================================
 // CONSTANTS
 // ============================================
-const JWT_SECRET = process.env.JWT_SECRET;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_TG = process.env.ADMIN_TG_ID;
 
@@ -42,38 +41,6 @@ async function generateUniqueTransactionId() {
     const timestamp = Date.now().toString(36).toUpperCase();
     return `TXN${timestamp}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 }
-
-// ============================================
-// VERIFY TOKEN MIDDLEWARE
-// ============================================
-const verifyToken = async (req, res, next) => {
-    try {
-        const token = req.headers.authorization?.split(' ')[1];
-
-        if (!token) {
-            return res.status(401).json({ success: false, message: 'No Token Provided' });
-        }
-
-        const decoded = jwt.verify(token, JWT_SECRET);
-        const user = await User.findById(decoded.userId);
-
-        if (!user) {
-            return res.status(401).json({ success: false, message: 'User Not Found' });
-        }
-
-        req.user = user;
-        next();
-    } catch (error) {
-        console.error('Token Verification Error:', error.message);
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({ success: false, message: 'Invalid Token. Please Login Again.' });
-        }
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({ success: false, message: 'Token Expired. Please Login Again.' });
-        }
-        return res.status(500).json({ success: false, message: 'Authentication Error' });
-    }
-};
 
 // ============================================
 // HELPER: Telegram
