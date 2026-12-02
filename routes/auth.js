@@ -479,9 +479,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 // =========================================================
 router.post('/send-login-otp', otpLimiter, async (req, res) => {
     try {
-        const { mobile, userId, email } = req.body;
-
-        console.log('📧 Login OTP Request:', { mobile, userId, email });
+        const { mobile, userId } = req.body;
 
         let user;
         if (mobile) {
@@ -508,11 +506,11 @@ router.post('/send-login-otp', otpLimiter, async (req, res) => {
         }
 
         const otp = generateOTP();
-        const targetEmail = email || user.email;
+        // Always send login OTP to the email already registered on this account.
+        // Never accept a recipient email address from the client.
+        const targetEmail = user.email;
 
         await saveOtp(user._id.toString(), 'login', otp);
-
-        console.log(`📧 Login OTP For ${targetEmail}: ${otp}`);
 
         const result = await sendOtpViaEmail(targetEmail, otp, user.fullName, 'Login');
         if (!result.success) {
@@ -543,7 +541,7 @@ router.post('/login-with-otp', loginLimiter, async (req, res) => {
         const clientIp = getClientIp(req);
         const dateTime = getCurrentDateTime();
 
-        console.log('🔍 Login With OTP Request:', { mobile, otp });
+        console.log('🔐 Login With OTP Attempt For Mobile:', mobile);
 
         if (!mobile || !otp) {
             return res.status(200).json({ success: false, message: 'Mobile number and OTP are required' });
