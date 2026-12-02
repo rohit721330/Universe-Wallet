@@ -479,9 +479,9 @@ router.post('/login', loginLimiter, async (req, res) => {
 // =========================================================
 router.post('/send-login-otp', otpLimiter, async (req, res) => {
     try {
-        const { mobile, userId, email } = req.body;
+        const { mobile, userId } = req.body;
 
-        console.log('📧 Login OTP Request:', { mobile, userId, email });
+        // Do not log account identifiers or OTP delivery details.
 
         let user;
         if (mobile) {
@@ -508,11 +508,11 @@ router.post('/send-login-otp', otpLimiter, async (req, res) => {
         }
 
         const otp = generateOTP();
-        const targetEmail = email || user.email;
+        const targetEmail = user.email;
 
         await saveOtp(user._id.toString(), 'login', otp);
 
-        console.log(`📧 Login OTP For ${targetEmail}: ${otp}`);
+        // Never log one-time passwords or complete email addresses.
 
         const result = await sendOtpViaEmail(targetEmail, otp, user.fullName, 'Login');
         if (!result.success) {
@@ -521,7 +521,7 @@ router.post('/send-login-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please check your email and try again.' });
         }
 
-        console.log('✅ Login OTP Sent Successfully To:', targetEmail);
+        console.log('✅ Login OTP sent successfully.');
 
         res.status(200).json({
             success: true,
@@ -543,7 +543,7 @@ router.post('/login-with-otp', loginLimiter, async (req, res) => {
         const clientIp = getClientIp(req);
         const dateTime = getCurrentDateTime();
 
-        console.log('🔍 Login With OTP Request:', { mobile, otp });
+        // Never log submitted one-time passwords.
 
         if (!mobile || !otp) {
             return res.status(200).json({ success: false, message: 'Mobile number and OTP are required' });
@@ -615,7 +615,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
         const dateTime = getCurrentDateTime();
         const tgId = telegramId || tg_id;
 
-        console.log('📝 Telegram OTP Request:', { telegramId: tgId, name });
+        // Do not log Telegram identifiers or OTP request data.
 
         if (!tgId) {
             return res.status(200).json({ success: false, message: 'Telegram ID is required. Please enter your Telegram ID.' });
@@ -637,7 +637,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
         const otp = generateOTP();
         await saveOtp(tgId.toString(), 'register_telegram', otp);
 
-        console.log(`📱 Telegram OTP For ${tgId}: ${otp}`);
+        // Never log one-time passwords.
 
         const otpMessage =
 `<b>─────────────</b>
@@ -667,7 +667,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please make sure you have started the bot and try again.' });
         }
 
-        console.log('✅ Telegram OTP Sent Successfully To:', tgId);
+        console.log('✅ Telegram OTP sent successfully.');
 
         res.status(200).json({ success: true, message: 'OTP sent successfully to your Telegram' });
     } catch (error) {
@@ -683,7 +683,7 @@ router.post('/verify-telegram-otp', async (req, res) => {
     try {
         const { telegramId, otp } = req.body;
 
-        console.log('🔍 Verify Telegram OTP Request:', { telegramId, otp });
+        // Never log submitted one-time passwords or Telegram identifiers.
 
         if (!telegramId || !otp) {
             return res.status(200).json({ success: false, message: 'Telegram ID and OTP are required' });
@@ -909,7 +909,7 @@ router.post('/send-forgot-password-otp', otpLimiter, async (req, res) => {
         let user = null;
         let identifier = null;
 
-        console.log('📱 Forgot Password Request:', { mobile, telegramId });
+        // Do not log password-reset identifiers.
 
         if (mobile) {
             if (!/^\d{10}$/.test(mobile)) {
@@ -980,7 +980,7 @@ router.post('/send-forgot-password-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please make sure you have started the bot and try again.' });
         }
 
-        console.log('✅ OTP Sent Successfully To:', user.telegramId);
+        console.log('✅ Password-reset OTP sent successfully.');
         res.status(200).json({ success: true, message: 'OTP sent successfully to your Telegram' });
     } catch (error) {
         console.error('❌ Send Forgot Password OTP Error:', error);
@@ -998,7 +998,7 @@ router.post('/reset-password', async (req, res) => {
         let identifier = null;
         let user = null;
 
-        console.log('🔑 Reset Password Request:', { mobile, telegramId, otp });
+        // Never log password-reset OTPs or account identifiers.
 
         if (!otp || !password) {
             return res.status(200).json({ success: false, message: 'OTP and password are required.' });
