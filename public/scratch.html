@@ -464,15 +464,10 @@
       }
 
       async function getMobileFromTelegram(tgid) {
-        try {
-          const response = await fetch(`${API_BASE}/auth/user-by-telegram/${tgid}`);
-          if (!response.ok) throw new Error('Uꜱᴇʀ Nᴏᴛ Fᴏᴜɴᴅ');
-          const data = await response.json();
-          return data.mobile;
-        } catch (error) {
-          console.error('Error fetching mobile:', error);
-          return null;
-        }
+        // Do not resolve a Telegram ID to private mobile/account details.
+        // The Lifafa claim API can identify the account by Telegram ID directly.
+        const telegramId = String(tgid || '').trim();
+        return /^\d{5,15}$/.test(telegramId) ? telegramId : null;
       }
 
       async function loadLifafa() {
