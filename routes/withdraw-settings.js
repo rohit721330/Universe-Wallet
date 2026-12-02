@@ -8,6 +8,7 @@ const Withdrawal = require('../models/Withdraw');
 const WithdrawSettings = require('../models/WithdrawSettings');
 const Lifafa = require('../models/Lifafa');
 const Gift = require('../models/GiftCode');
+const { adminAuth: verifyToken } = require('../middleware/admin');
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -83,24 +84,7 @@ async function getSettings() {
 
 function clearSettingsCache() { settingsCache = null; cacheTimestamp = null; console.log('Settings Cache Cleared'); }
 
-// ============================================
-// VERIFY TOKEN MIDDLEWARE
-// ============================================
-async function verifyToken(req, res, next) {
-    try {
-        const token = req.headers.authorization?.split(' ')[1];
-        if (!token) return res.status(401).json({ success: false, message: 'No Token Provided' });
-        if (token.startsWith('Admin_')) { req.user = { isAdmin: true, fullName: 'Admin', tokenType: 'admin_token' }; return next(); }
-        try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (decoded.isAdmin) { req.user = { isAdmin: true, fullName: decoded.fullName || 'Admin', tokenType: 'jwt', ...decoded }; return next(); } 
-            else return res.status(403).json({ success: false, message: 'Admin Access Required' });
-        } catch (jwtError) { return res.status(401).json({ success: false, message: 'Invalid Token. Please Login Again.' }); }
-    } catch (error) {
-        console.error('Token Verification Error:', error.message);
-        return res.status(500).json({ success: false, message: 'Authentication Error' });
-    }
-}
+// Admin withdrawal settings and operations use shared database-backed admin authentication.
 
 // ============================================
 // GET WITHDRAW SETTINGS (Public)
