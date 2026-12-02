@@ -124,7 +124,8 @@ userSchema.pre('save', async function(next) {
         // Hash every newly set or changed password before it reaches MongoDB.
         // Existing bcrypt hashes are not hashed a second time.
         if (this.isModified('password') && this.password) {
-            if (!this.password.startsWith('$2')) {
+            const isBcryptHash = this.password.length === 60 && this.password.startsWith('$2');
+            if (!isBcryptHash) {
                 this.password = await bcrypt.hash(this.password, 12);
             }
         }
@@ -190,7 +191,8 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
     if (typeof candidatePassword !== 'string' || !candidatePassword || !this.password) return false;
 
     const storedPassword = this.password;
-    if (storedPassword.startsWith('$2')) {
+    const isBcryptHash = storedPassword.length === 60 && storedPassword.startsWith('$2');
+    if (isBcryptHash) {
         try {
             return await bcrypt.compare(candidatePassword, storedPassword);
         } catch (error) {
