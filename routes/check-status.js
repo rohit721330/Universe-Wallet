@@ -10,8 +10,17 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const rateLimit = require('express-rate-limit');
 
-router.get('/:mobile', async (req, res) => {
+const checkStatusLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, allowed: false, reason: 'rate_limited', message: 'Too many status checks. Please try again later.' }
+});
+
+router.get('/:mobile', checkStatusLimiter, async (req, res) => {
     try {
         // ===== Mobile normalize =====
         let mobile = String(req.params.mobile || '').trim();
@@ -88,8 +97,7 @@ router.get('/:mobile', async (req, res) => {
                 allowed: false,
                 reason: 'deleted',
                 message: 'Your account has been deleted. You can register again with the same details.',
-                canReregister: true,
-                deletedAt: anyUser.deletedAt || null
+                canReregister: true
             });
         }
 
@@ -100,9 +108,7 @@ router.get('/:mobile', async (req, res) => {
                 allowed: false,
                 reason: 'blocked',
                 message: 'Your account has been blocked by administrator.',
-                canReregister: false,
-                blockedAt: anyUser.blockedAt || null,
-                blockReason: anyUser.blockReason || null
+                canReregister: false
             });
         }
 
