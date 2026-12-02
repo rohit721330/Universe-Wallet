@@ -517,6 +517,75 @@ button:disabled, .btn:disabled {
     .btn-pattern::after { display: none !important; }
 }
 
+/* AMBIENT BUSINESS DASHBOARD BACKGROUND */
+body {
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 12% 8%, rgba(84,126,255,.105), transparent 32%),
+        radial-gradient(ellipse at 88% 18%, rgba(159,108,255,.09), transparent 29%),
+        radial-gradient(ellipse at 72% 88%, rgba(44,190,166,.075), transparent 30%),
+        linear-gradient(135deg, #f4f7ff 0%, #f6f7fb 48%, #f2f8fb 100%);
+    background-size: 140% 140%;
+    animation: ambientBase 24s ease-in-out infinite alternate;
+}
+body::before, body::after {
+    content: "";
+    position: fixed;
+    inset: -18%;
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+body::before {
+    opacity: .48;
+    background:
+        radial-gradient(circle at 18% 28%, rgba(91,130,255,.18) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 24%, rgba(154,104,255,.16) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 62% 76%, rgba(31,174,157,.15) 0 1px, transparent 2px),
+        radial-gradient(circle at 30% 82%, rgba(255,166,90,.13) 0 1.5px, transparent 2.5px),
+        linear-gradient(120deg, transparent 0 48%, rgba(90,125,230,.035) 48.1% 48.3%, transparent 48.4% 100%);
+    background-size: 130px 130px, 170px 170px, 150px 150px, 190px 190px, 100% 100%;
+    animation: particleDrift 55s linear infinite;
+}
+body::after {
+    opacity: .7;
+    background:
+        radial-gradient(ellipse 340px 260px at 16% 22%, rgba(86,125,255,.12), transparent 72%),
+        radial-gradient(ellipse 300px 360px at 82% 35%, rgba(161,104,255,.10), transparent 72%),
+        radial-gradient(ellipse 390px 280px at 62% 86%, rgba(37,190,164,.09), transparent 72%),
+        radial-gradient(ellipse 220px 220px at 44% 55%, rgba(255,177,105,.055), transparent 74%);
+    filter: blur(18px);
+    animation: colorWaves 28s ease-in-out infinite alternate;
+}
+@keyframes ambientBase {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 100% 100%; }
+}
+@keyframes particleDrift {
+    from { transform: translate3d(0,0,0) rotate(0deg); }
+    to { transform: translate3d(3%, -2%, 0) rotate(2deg); }
+}
+@keyframes colorWaves {
+    0% { transform: translate3d(-1.5%, -1%, 0) scale(.96) rotate(-2deg); }
+    50% { transform: translate3d(1%, 1.5%, 0) scale(1.035) rotate(1deg); }
+    100% { transform: translate3d(-.5%, 2%, 0) scale(1) rotate(3deg); }
+}
+.sidebar, .header, .card, .stat-card, .modal, .list-item {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+.header { background: rgba(255,255,255,.86); }
+.sidebar { background: rgba(255,255,255,.94); }
+.card, .stat-card, .list-item { background: rgba(255,255,255,.91); }
+@media (prefers-reduced-motion: reduce) {
+    body, body::before, body::after { animation: none !important; }
+}
+@media (max-width: 900px) {
+    body::before { opacity: .28; }
+    body::after { opacity: .5; filter: blur(24px); }
+}
+
 </style>
 </head>
 <body>
