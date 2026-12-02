@@ -454,7 +454,7 @@ router.post('/set-webhook', async (req, res) => {
             return res.status(503).json({ success: false, message: 'Telegram Webhook Secret Is Not Available' });
         }
 
-        const baseUrl = (process.env.APP_URL || 'https://universal-wallet.vercel.app').replace(/\\/$/, '');
+        const baseUrl = (process.env.APP_URL || 'https://universe-wallet.vercel.app').replace(/\/+$/, '');
         const webhookUrl = `${baseUrl}/api/tg/webhook`;
         const response = await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
             url: webhookUrl,
