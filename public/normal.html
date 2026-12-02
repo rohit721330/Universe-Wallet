@@ -73,6 +73,7 @@
     .status-page .status-stats .stat .num{font-size:20px;font-weight:700;color:#fff}.status-page .status-stats .stat .label{font-size:10px;opacity:.5;font-variant:small-caps;color:#a0aec0}
     @media(max-width:480px){.container{padding:20px 12px}.claim-card{padding:20px 16px}.prime-id{font-size:22px}.claim-amount-btn{padding:10px 30px;font-size:15px}.success-amount{font-size:28px}}
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="container">
@@ -705,7 +706,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-              id: params.id, 
+              id: params.id,
+              initData: window.Telegram?.WebApp?.initData || '',
               mobile: userMobile,
               tgid: params.tgid,
               ref: params.ref, 
