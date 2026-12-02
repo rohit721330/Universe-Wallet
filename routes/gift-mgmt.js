@@ -6,6 +6,8 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const GiftCode = require('../models/GiftCode');
+const { adminAuth: verifyAdminToken } = require('../middleware/admin');
+const { auth } = require('../middleware/auth');
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -82,40 +84,7 @@ async function getAdminUser() {
     return adminUser;
 }
 
-// ============================================
-// MIDDLEWARE: Verify Admin Token
-// ============================================
-async function verifyAdminToken(req, res, next) {
-    try {
-        const token = req.headers.authorization?.split(' ')[1];
-        if (!token) {
-            return res.status(401).json({ success: false, message: 'No Token Provided.' });
-        }
-        if (token.startsWith('Admin_')) {
-            req.user = { isAdmin: true, fullName: 'Admin', tokenType: 'admin_token' };
-            return next();
-        }
-        try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (decoded.isAdmin) {
-                req.user = { isAdmin: true, fullName: decoded.fullName || 'Admin', tokenType: 'jwt', ...decoded };
-                return next();
-            } else {
-                return res.status(403).json({ success: false, message: 'Admin Access Required.' });
-            }
-        } catch (jwtError) {
-            if (jwtError.name === 'JsonWebTokenError') {
-                return res.status(401).json({ success: false, message: 'Invalid Token.' });
-            }
-            if (jwtError.name === 'TokenExpiredError') {
-                return res.status(401).json({ success: false, message: 'Token Expired.' });
-            }
-            return res.status(401).json({ success: false, message: 'Authentication Failed.' });
-        }
-    } catch (error) {
-        return res.status(500).json({ success: false, message: 'Internal Server Error.' });
-    }
-}
+// Admin routes use the shared database-backed admin authentication middleware.
 
 // ============================================
 // GENERATE UNIQUE GIFT CODE
@@ -442,9 +411,10 @@ Time: ${dateTime}`
 // ============================================
 // REDEEM GIFT (User endpoint)
 // ============================================
-router.post('/redeem', async (req, res) => {
+router.post('/redeem', auth, async (req, res) => {
     try {
-        const { code, userId } = req.body;
+        const { code } = req.body;
+        const userId = req.user._id;
         const dateTime = getCurrentDateTime();
 
         if (!code || !userId) {
