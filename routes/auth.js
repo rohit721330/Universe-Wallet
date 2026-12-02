@@ -450,7 +450,7 @@ router.post('/login', loginLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Mobile & Password Required' });
         }
 
-        const user = await User.findOne({ mobile, isDeleted: false });
+        const user = await User.findOne({ mobile, isDeleted: false }).select('+password');
         if (!user) {
             return res.status(200).json({ success: false, message: 'User Not Found. Please Check Your Mobile Number.' });
         }
