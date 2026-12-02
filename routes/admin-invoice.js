@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const Invoice = require('../models/Invoice');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const { adminAuth: verifyAdminToken } = require('../middleware/admin');
 require('dotenv').config();
 
 // ============================================
@@ -76,70 +77,7 @@ async function sendTelegramMessage(chatId, message) {
     });
 }
 
-// ============================================
-// VERIFY ADMIN TOKEN
-// ============================================
-async function verifyAdminToken(req, res, next) {
-    try {
-        const token = req.headers.authorization?.split(' ')[1];
-
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: 'No Token Provided'
-            });
-        }
-
-        if (token.startsWith('Admin_')) {
-            req.user = {
-                isAdmin: true,
-                fullName: 'Admin',
-                tokenType: 'admin_token'
-            };
-            return next();
-        }
-
-        try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (decoded.isAdmin) {
-                req.user = {
-                    isAdmin: true,
-                    fullName: decoded.fullName || 'Admin',
-                    ...decoded
-                };
-                return next();
-            } else {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Access Denied. Admins Only.'
-                });
-            }
-        } catch (jwtError) {
-            if (jwtError.name === 'JsonWebTokenError') {
-                return res.status(401).json({
-                    success: false,
-                    message: 'Invalid Token'
-                });
-            }
-            if (jwtError.name === 'TokenExpiredError') {
-                return res.status(401).json({
-                    success: false,
-                    message: 'Token Expired'
-                });
-            }
-            return res.status(401).json({
-                success: false,
-                message: 'Authentication Failed'
-            });
-        }
-    } catch (error) {
-        console.error('Token Verification Error:', error.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Server Error During Authentication'
-        });
-    }
-}
+// Admin invoice routes use shared database-backed admin authentication.
 
 // ============================================
 // GET ALL INVOICES (with filters)
