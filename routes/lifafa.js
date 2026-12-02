@@ -53,6 +53,36 @@ async function NotifyAdmin(Message) {
     return SendTelegramMessage(AdminTgId, Message);
 }
 
+function VerifyTelegramWebAppInitData(InitData) {
+    try {
+        if (!BotToken || typeof InitData !== 'string' || !InitData) return null;
+        const Params = new URLSearchParams(InitData);
+        const SuppliedHash = Params.get('hash');
+        if (!SuppliedHash || !/^[a-f0-9]{64}$/i.test(SuppliedHash)) return null;
+        Params.delete('hash');
+
+        const DataCheckString = Array.from(Params.entries())
+            .sort((A, B) => A[0].localeCompare(B[0]))
+            .map(([Key, Value]) => `${Key}=${Value}`)
+            .join('\\n');
+        const SecretKey = Crypto.createHmac('sha256', 'WebAppData').update(BotToken).digest();
+        const ExpectedHash = Crypto.createHmac('sha256', SecretKey).update(DataCheckString).digest('hex');
+        const ExpectedBuffer = Buffer.from(ExpectedHash, 'hex');
+        const SuppliedBuffer = Buffer.from(SuppliedHash, 'hex');
+        if (ExpectedBuffer.length !== SuppliedBuffer.length || !Crypto.timingSafeEqual(ExpectedBuffer, SuppliedBuffer)) return null;
+
+        const AuthDate = Number(Params.get('auth_date'));
+        const Now = Math.floor(Date.now() / 1000);
+        if (!Number.isFinite(AuthDate) || AuthDate > Now + 60 || Now - AuthDate > 86400) return null;
+
+        const TelegramUser = JSON.parse(Params.get('user') || '{}');
+        if (!TelegramUser.id) return null;
+        return TelegramUser;
+    } catch (Error) {
+        return null;
+    }
+}
+
 function GenerateLifafaId() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     let result = '';
@@ -949,10 +979,13 @@ Router.get('/:type', async (Req, Res) => {
 Router.post('/:type/claim', async (Req, Res) => {
     try {
         const { type } = Req.params;
-        const { id, mobile, tgid, ref, accessCode, fingerprint, winAmount: clientWinAmount, isWinner: clientIsWinner } = Req.body;
-        
-        if (!id) return Res.status(200).json({ success: false, message: 'Lifafa Id Is Required' });
-        if (!mobile && !tgid) return Res.status(200).json({ success: false, message: 'Mobile Or Telegram Id Is Required' });
+        const { id, tgid, ref, accessCode, fingerprint, initData } = Req.body;
+
+        if (!id) return Res.status(400).json({ success: false, message: 'Lifafa Id Is Required' });
+        const VerifiedTelegramUser = VerifyTelegramWebAppInitData(initData);
+        if (!VerifiedTelegramUser || String(VerifiedTelegramUser.id) !== String(tgid || '')) {
+            return Res.status(401).json({ success: false, code: 'TELEGRAM_IDENTITY_NOT_VERIFIED', message: 'Open this Lifafa inside Telegram and try again.' });
+        }
         
         const LifafaData = await Lifafa.findOne({ lifafaId: id });
         if (!LifafaData) return Res.status(200).json({ success: false, message: 'Lifafa Not Found' });
@@ -993,13 +1026,12 @@ Router.post('/:type/claim', async (Req, Res) => {
             }
         }
         
-        var ClaimUser = null;
-        if (mobile) {
-            ClaimUser = await User.findOne({ mobile: mobile });
-        }
-        if (!ClaimUser && tgid) {
-            ClaimUser = await User.findOne({ telegramId: tgid });
-        }
+        const ClaimUser = await User.findOne({
+            telegramId: String(VerifiedTelegramUser.id),
+            isDeleted: false,
+            isBlocked: false,
+            isActive: { $ne: false }
+        });
         if (!ClaimUser) {
             return Res.status(200).json({ 
                 success: false, 
@@ -1064,15 +1096,11 @@ Router.post('/:type/claim', async (Req, Res) => {
             winAmount = LifafaData.perUser;
             isWinner = true;
         } else if (LifafaData.type === 'dice' || LifafaData.type === 'toss' || LifafaData.type === 'scratch') {
-            if (clientIsWinner !== undefined && clientWinAmount !== undefined) {
-                isWinner = clientIsWinner;
-                winAmount = clientWinAmount;
-            } else {
-                var winChance = LifafaData.winChance || 50;
-                var random = Math.random() * 100;
-                isWinner = random <= winChance;
-                winAmount = isWinner ? LifafaData.perUser : 0;
-            }
+            // Outcome and payout are server-authoritative; client win claims are ignored.
+            var winChance = Number(LifafaData.winChance || 50);
+            var random = Crypto.randomInt(0, 1000000) / 10000;
+            isWinner = random < winChance;
+            winAmount = isWinner ? Number(LifafaData.perUser) : 0;
         }
         
         var ReferrerId = null;
@@ -1083,7 +1111,7 @@ Router.post('/:type/claim', async (Req, Res) => {
         
         LifafaData.claimedUsers.push({ 
             userId: ClaimUser._id, 
-            telegramId: tgid,
+            telegramId: String(VerifiedTelegramUser.id),
             mobile: ClaimUser.mobile,
             fingerprint: fingerprint || null,
             referrerId: ReferrerId, 
