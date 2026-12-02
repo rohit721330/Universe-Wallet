@@ -99,6 +99,10 @@ label i { margin-right: 5px; color: var(--primary); font-size: 10px; }
 .remember input { width: 15px; height: 15px; accent-color: #3972f5; cursor: pointer; }
 .link { color: #3972f5; font-weight: 800; text-decoration: none; cursor: pointer; font-size: 11px; }
 
+.turnstile-section { display: flex; justify-content: center; margin: 4px 0 16px; min-height: 65px; }
+.turnstile-widget { width: 100%; display: flex; justify-content: center; }
+.turnstile-widget iframe { max-width: 100%; }
+
 /* ===== BUTTON ===== */
 .btn { width: 100%; height: 42px; border: 0; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(100deg, #3972f5, #5b4bea); box-shadow: 0 8px 18px rgba(57,114,245,.25); transition: .2s; font-family: inherit; letter-spacing: .4px; }
 .btn:hover { transform: translateY(-1px); }
@@ -424,6 +428,10 @@ body.dark .otp-alert.info .alert-message { color: #60a5fa; }
                     </div>
                 </div>
 
+                <div class="turnstile-section">
+                    <div id="loginTurnstile" class="turnstile-widget"></div>
+                </div>
+
                 <div class="check-row">
                     <label class="remember">
                         <input type="checkbox" checked>
@@ -531,7 +539,11 @@ body.dark .otp-alert.info .alert-message { color: #60a5fa; }
                 <div id="referralStatus" style="display:none;font-size:10px;font-weight:600;margin-top:5px;padding-left:4px;"></div>
             </div>
 
-            <button type="button" class="btn" onclick="goToStep2()">
+            <div class="turnstile-section">
+                <div id="registerTurnstile" class="turnstile-widget"></div>
+            </div>
+
+            <button type="button" class="btn" id="registerContinueBtn" onclick="goToStep2()">
                 <span>CONTINUE</span>
                 <i class="fas fa-arrow-right"></i>
             </button>
@@ -759,6 +771,59 @@ var COOLDOWN_MS = 3 * 60 * 1000;
 
 var tempLoginData = null;
 var tempRegistrationData = null;
+var loginTurnstileWidgetId = null;
+var registerTurnstileWidgetId = null;
+var registerTurnstileProof = null;
+var turnstileSiteKey = null;
+
+function loadTurnstileWidgets(){
+    apiRequest('/auth/turnstile-config', { method: 'GET' }).then(function(config){
+        turnstileSiteKey = config.siteKey;
+        if (window.turnstile) renderTurnstileWidgets();
+        else {
+            var script = document.createElement('script');
+            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+            script.async = true;
+            script.defer = true;
+            script.onload = renderTurnstileWidgets;
+            script.onerror = function(){ showAlert('Could not load security verification. Please refresh the page.', 'error'); };
+            document.head.appendChild(script);
+        }
+    }).catch(function(error){
+        showAlert(error.message || 'Security verification is unavailable.', 'error');
+    });
+}
+
+function renderTurnstileWidgets(){
+    if (!window.turnstile || !turnstileSiteKey) return;
+    var loginEl = document.getElementById('loginTurnstile');
+    var registerEl = document.getElementById('registerTurnstile');
+    if (loginEl && loginTurnstileWidgetId === null) {
+        loginTurnstileWidgetId = turnstile.render(loginEl, {
+            sitekey: turnstileSiteKey,
+            action: 'login',
+            theme: document.body.classList.contains('dark') ? 'dark' : 'light',
+            callback: function(){},
+            'expired-callback': function(){},
+            'error-callback': function(){ showAlert('Security verification error. Please try again.', 'error'); }
+        });
+    }
+    if (registerEl && registerTurnstileWidgetId === null) {
+        registerTurnstileWidgetId = turnstile.render(registerEl, {
+            sitekey: turnstileSiteKey,
+            action: 'register',
+            theme: document.body.classList.contains('dark') ? 'dark' : 'light',
+            callback: function(){},
+            'expired-callback': function(){ registerTurnstileProof = null; },
+            'error-callback': function(){ showAlert('Security verification error. Please try again.', 'error'); }
+        });
+    }
+}
+
+function getTurnstileResponse(widgetId){
+    if (!window.turnstile || widgetId === null) return '';
+    return turnstile.getResponse(widgetId) || '';
+}
 
 var loginCooldownInterval = null;
 var telegramCooldownEnd = 0;
@@ -1092,6 +1157,8 @@ function resetRegisterToStep1(){
     var timerEl = document.getElementById('timer'); if(timerEl) timerEl.textContent = '4:58';
     telegramCooldownEnd = 0;
     resetSendBtn();
+    registerTurnstileProof = null;
+    if (window.turnstile && registerTurnstileWidgetId !== null) turnstile.reset(registerTurnstileWidgetId);
     showRegisterStep1();
 }
 function resetSendBtn(){
@@ -1114,7 +1181,7 @@ function getTelegramId(){
 /* =========================================================
    STEP 1 → STEP 2
    ========================================================= */
-function goToStep2(){
+async function goToStep2(){
     var name = document.getElementById('regName').value.trim();
     var email = document.getElementById('regEmail').value.trim();
     var mobile = document.getElementById('regMobile').value.trim();
@@ -1123,9 +1190,26 @@ function goToStep2(){
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showAlert('Please enter a valid email address.', 'error'); return; }
     if(!mobile || !/^[987][0-9]{9}$/.test(mobile)){ showAlert('Please enter a valid 10-digit mobile (starts with 9, 8, or 7).', 'error'); return; }
 
-    tempRegistrationData = { name: name, email: email, mobile: mobile };
-    closeOtpAlert();
-    showRegisterStep2();
+    var registerToken = getTurnstileResponse(registerTurnstileWidgetId);
+    if(!registerToken){ showAlert('Please complete the security verification.', 'error'); return; }
+
+    var continueBtn = document.getElementById('registerContinueBtn');
+    if (continueBtn) { continueBtn.disabled = true; continueBtn.classList.add('loading'); }
+    try {
+        var verification = await apiRequest('/auth/verify-turnstile', {
+            method: 'POST',
+            body: JSON.stringify({ token: registerToken })
+        });
+        registerTurnstileProof = verification.proof;
+        tempRegistrationData = { name: name, email: email, mobile: mobile };
+        closeOtpAlert();
+        showRegisterStep2();
+    } catch(error) {
+        showAlert(error.message || 'Security verification failed.', 'error');
+        if (window.turnstile && registerTurnstileWidgetId !== null) turnstile.reset(registerTurnstileWidgetId);
+    } finally {
+        if (continueBtn) { continueBtn.disabled = false; continueBtn.classList.remove('loading'); }
+    }
 }
 
 /* =========================================================
@@ -1263,6 +1347,9 @@ async function loginUser(){
     if(!mobile || !/^[0-9]{10}$/.test(mobile)){ showAlert('Please enter a valid 10-digit mobile number.', 'error'); return; }
     if(!password || password.length < 4){ showAlert('Please enter your password.', 'error'); return; }
 
+    var turnstileToken = getTurnstileResponse(loginTurnstileWidgetId);
+    if(!turnstileToken){ showAlert('Please complete the security verification.', 'error'); return; }
+
     var btn = document.getElementById('loginBtn');
     btn.classList.add('loading'); btn.disabled = true;
     closeOtpAlert();
@@ -1270,7 +1357,7 @@ async function loginUser(){
     try {
         var data = await apiRequest('/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ mobile: mobile, password: password })
+            body: JSON.stringify({ mobile: mobile, password: password, turnstileToken: turnstileToken })
         });
         if(!data.user) throw new Error('Invalid credentials.');
 
@@ -1282,6 +1369,7 @@ async function loginUser(){
         });
 
         var emailToShow = otpRes.email || maskEmail(data.user.email);
+        if (window.turnstile && loginTurnstileWidgetId !== null) turnstile.reset(loginTurnstileWidgetId);
         goToLoginStep2(emailToShow);
         showAlert('OTP sent to your Email', 'info');
 
@@ -1376,7 +1464,8 @@ async function registerUser(){
             email: tempRegistrationData.email,
             password: tempRegistrationData.password,
             telegramId: tempRegistrationData.telegramId,
-            otp: otp
+            otp: otp,
+            turnstileProof: registerTurnstileProof
         };
 
         // ✅ Include referral code only if provided
@@ -1411,6 +1500,8 @@ async function registerUser(){
 }
 
 function forgotPassword(){ window.location.href = '/forgot-password'; }
+
+loadTurnstileWidgets();
 
 /* =========================================================
    INPUT — DIGITS ONLY + REFERRAL INPUT
