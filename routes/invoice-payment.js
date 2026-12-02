@@ -905,68 +905,17 @@ router.get('/my-invoices', verifyToken, async (req, res) => {
 });
 
 // ============================================
-// 6. PUBLIC: GET USER BY TELEGRAM ID
-// ============================================
-router.get('/public/user-by-telegram/:tgid', async (req, res) => {
-    try {
-        const { tgid } = req.params;
+// Public account lookups by Telegram ID or API key are disabled.
+router.get('/public/user-by-telegram/:tgid', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_USER_LOOKUP_DISABLED',
+    message: 'Public user lookup is disabled.'
+}));
 
-        if (!tgid) {
-            return res.status(200).json({ success: false, message: 'Telegram Id Is Required' });
-        }
+router.get('/user-by-apikey/:apiKey', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_USER_LOOKUP_DISABLED',
+    message: 'Public user lookup is disabled.'
+}));
 
-        const user = await User.findOne({ telegramId: tgid });
-
-        if (!user) {
-            return res.status(200).json({ success: false, message: 'User Not Found' });
-        }
-
-        return res.status(200).json({
-            success: true,
-            mobile: user.mobile,
-            fullName: user.fullName,
-            walletId: user.walletId,
-            balance: user.balance
-        });
-
-    } catch (error) {
-        console.error('Get User By Telegram Error:', error);
-        return res.status(200).json({ success: false, message: 'Server Error. Please Try Again.' });
-    }
-});
-
-// ============================================
-// 7. PUBLIC: GET USER BY API KEY
-// ============================================
-router.get('/user-by-apikey/:apiKey', async (req, res) => {
-    try {
-        const { apiKey } = req.params;
-
-        if (!apiKey) {
-            return res.status(200).json({ success: false, message: 'API Key Is Required' });
-        }
-
-        const user = await User.findOne({ apiKey: apiKey });
-
-        if (!user) {
-            return res.status(200).json({ success: false, message: 'User Not Found With This API Key' });
-        }
-
-        return res.status(200).json({
-            success: true,
-            mobile: user.mobile,
-            fullName: user.fullName,
-            walletId: user.walletId,
-            balance: user.balance
-        });
-
-    } catch (error) {
-        console.error('Get User By API Key Error:', error);
-        return res.status(200).json({ success: false, message: 'Server Error. Please Try Again.' });
-    }
-});
-
-// ============================================
 // 8. PUBLIC: CREATE INVOICE
 // ============================================
 router.post('/public/create', async (req, res) => {
@@ -1216,95 +1165,19 @@ router.post('/public/status', async (req, res) => {
 });
 
 // ============================================
-// 10. PUBLIC: GET INVOICE STATUS (GET Method)
-// ============================================
-router.get('/public/status/:invoiceId', async (req, res) => {
-    try {
-        const { invoiceId } = req.params;
-        const { api_key } = req.query;
-
-        const body = { invoice_id: invoiceId, api_key: api_key };
-        req.body = body;
-        return router.handle(req, res);
-
-    } catch (error) {
-        console.error('Public API Status (GET) Error:', error.message);
-        res.status(500).json({ ok: false, message: 'Failed To Check Invoice Status: ' + error.message });
-    }
-});
+// API keys must not be placed in URLs. Use POST /public/status
+// with the API key in the request body to avoid URL/history/referrer leaks.
+router.get('/public/status/:invoiceId', (req, res) => res.status(405).json({
+    ok: false, code: 'POST_REQUIRED',
+    message: 'Use POST /public/status with the API key in the request body.'
+}));
 
 // ============================================
-// 11. PUBLIC: GET TRANSACTION DETAILS
-// ============================================
-router.get('/public/transaction/:txnId', async (req, res) => {
-    try {
-        const { txnId } = req.params;
-
-        if (!txnId) {
-            return res.status(200).json({ success: false, message: 'Transaction Id Is Required' });
-        }
-
-        const transaction = await Transaction.findOne({ tx_id: txnId })
-            .populate('user_id', 'fullName username mobile walletId')
-            .populate('sender_id', 'fullName username mobile walletId')
-            .populate('receiver_id', 'fullName username mobile walletId');
-
-        if (!transaction) {
-            const invoice = await Invoice.findOne({ 'metadata.transactionId': txnId });
-            if (invoice) {
-                const txn = await Transaction.findOne({
-                    'metadata.invoiceId': invoice.invoiceId,
-                    type: 'invoice_pay_receive'
-                })
-                .populate('user_id', 'fullName username mobile walletId')
-                .populate('sender_id', 'fullName username mobile walletId')
-                .populate('receiver_id', 'fullName username mobile walletId');
-
-                if (txn) {
-                    return res.status(200).json({
-                        success: true,
-                        transaction: {
-                            id: txn.tx_id,
-                            amount: txn.amount,
-                            type: txn.type,
-                            typeLabel: txn.typeLabel,
-                            status: txn.status,
-                            remark: txn.remark,
-                            description: txn.description,
-                            time: txn.tx_time,
-                            sender: txn.sender_id,
-                            receiver: txn.receiver_id,
-                            user: txn.user_id,
-                            metadata: txn.metadata
-                        }
-                    });
-                }
-            }
-            return res.status(200).json({ success: false, message: 'Transaction Not Found' });
-        }
-
-        return res.status(200).json({
-            success: true,
-            transaction: {
-                id: transaction.tx_id,
-                amount: transaction.amount,
-                type: transaction.type,
-                typeLabel: transaction.typeLabel,
-                status: transaction.status,
-                remark: transaction.remark,
-                description: transaction.description,
-                time: transaction.tx_time,
-                sender: transaction.sender_id,
-                receiver: transaction.receiver_id,
-                user: transaction.user_id,
-                metadata: transaction.metadata
-            }
-        });
-
-    } catch (error) {
-        console.error('Get Transaction Error:', error);
-        return res.status(200).json({ success: false, message: 'Server Error. Please Try Again.' });
-    }
-});
+// Public transaction lookup disabled: transaction IDs are not authorization
+// and this route previously disclosed participant PII and transaction metadata.
+router.get('/public/transaction/:txnId', (req, res) => res.status(410).json({
+    success: false, code: 'PUBLIC_TRANSACTION_LOOKUP_DISABLED',
+    message: 'Public transaction lookup is disabled. Sign in to view your transactions.'
+}));
 
 module.exports = router;
