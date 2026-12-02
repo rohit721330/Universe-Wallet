@@ -40,7 +40,7 @@ router.get('/me', auth, async (req, res) => {
 router.get('/stats', auth, async (req, res) => {
     try {
         console.log('📊 Fetching Stats For User:', req.userId);
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select('+password');
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
@@ -193,7 +193,7 @@ router.post('/change-password', auth, async (req, res) => {
         if (!hasUppercase || !hasLowercase || !hasNumber) {
             return res.status(400).json({ success: false, message: 'New Password Must Contain Uppercase, Lowercase And Number' });
         }
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select('+password');
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
