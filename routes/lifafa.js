@@ -1200,7 +1200,8 @@ Router.post('/:type/claim', async (Req, Res) => {
         }
         
         return Res.status(200).json({ 
-            success: true, 
+            success: true,
+            status: 'success',
             message: isWinner ? 'Lifafa Claimed Successfully!' : 'Lifafa Claimed But No Win', 
             data: { 
                 amount: winAmount, 
