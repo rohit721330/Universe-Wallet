@@ -19,8 +19,16 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ error: '𝐔ꜱᴇʀ 𝐍ᴏᴛ 𝐅ᴏᴜɴᴅ' });
     }
 
-    if (user.isBlocked) {
-      return res.status(403).json({ error: '𝐘ᴏᴜʀ 𝐀ᴄᴄᴏᴜɴᴛ ɪꜱ 𝐁ʟᴏᴄᴋᴇᴅ' });
+    if (user.isBlocked || user.isDeleted || user.isActive === false) {
+      return res.status(403).json({ error: '𝐘ᴏᴜʀ 𝐀ᴄᴄᴏᴜɴᴛ ɪꜱ 𝐍ᴏᴛ 𝐀ᴄᴛɪᴠᴇ' });
+    }
+
+    // Revoke all previously issued user tokens after a password change.
+    if (user.passwordChangedAt) {
+      const changedAt = Math.floor(new Date(user.passwordChangedAt).getTime() / 1000);
+      if (!decoded.iat || decoded.iat <= changedAt) {
+        return res.status(401).json({ error: 'Password changed. Please log in again.' });
+      }
     }
 
     req.user = user;
