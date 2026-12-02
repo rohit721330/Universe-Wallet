@@ -82,6 +82,7 @@
     .roll-result{font-size:16px;font-weight:700;margin:10px 0;color:#43e97b}
     @media(max-width:480px){.container{padding:20px 12px}.claim-card{padding:20px 16px}.prime-id{font-size:22px}.dice-option{width:65px;height:65px;padding:10px}.dice-option .dot{width:12px;height:12px}.dice{width:90px;height:90px;padding:15px}.dice .dot{width:15px;height:15px}.roll-btn{padding:12px 30px;font-size:15px}.success-amount{font-size:28px}}
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="container">
@@ -820,7 +821,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-              id: params.id, 
+              id: params.id,
+              initData: window.Telegram?.WebApp?.initData || '',
               mobile: userMobile,
               tgid: params.tgid,
               ref: params.ref, 
