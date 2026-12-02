@@ -40,7 +40,7 @@ router.get('/me', auth, async (req, res) => {
 router.get('/stats', auth, async (req, res) => {
     try {
         console.log('📊 Fetching Stats For User:', req.userId);
-        const user = await User.findById(req.userId).select('+password');
+        const user = await User.findById(req.userId);
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
@@ -262,7 +262,7 @@ router.post('/delete-account', auth, async (req, res) => {
             console.log('❌ Password Required');
             return res.status(400).json({ success: false, message: 'Please Provide Your Password To Confirm Deletion' });
         }
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select('+password');
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
