@@ -586,6 +586,67 @@ body::after {
     body::after { opacity: .5; filter: blur(24px); }
 }
 
+
+
+/* VIVID COLORFUL ADMIN CANVAS — keep the workspace visibly non-white */
+html {
+    background: #dce8ff;
+}
+body {
+    background:
+        radial-gradient(ellipse at 8% 12%, rgba(73, 119, 255, .34) 0%, transparent 34%),
+        radial-gradient(ellipse at 92% 14%, rgba(174, 91, 255, .30) 0%, transparent 32%),
+        radial-gradient(ellipse at 78% 88%, rgba(32, 196, 181, .28) 0%, transparent 34%),
+        radial-gradient(ellipse at 18% 88%, rgba(255, 166, 112, .24) 0%, transparent 30%),
+        linear-gradient(125deg, #dce8ff 0%, #e9ddff 34%, #d9f3f3 68%, #e5eaff 100%);
+    background-size: 160% 160%;
+    animation: vividAdminCanvas 22s ease-in-out infinite alternate;
+}
+body::before {
+    opacity: .72;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(54, 103, 255, .32) 0 2px, transparent 3px),
+        radial-gradient(circle at 84% 24%, rgba(161, 73, 255, .28) 0 2px, transparent 3px),
+        radial-gradient(circle at 68% 78%, rgba(0, 166, 157, .26) 0 2px, transparent 3px),
+        radial-gradient(circle at 28% 84%, rgba(255, 139, 77, .24) 0 2px, transparent 3px),
+        linear-gradient(135deg, transparent 0 48%, rgba(76, 105, 210, .055) 48.2% 48.5%, transparent 48.7% 100%);
+    background-size: 105px 105px, 145px 145px, 125px 125px, 165px 165px, 100% 100%;
+}
+body::after {
+    opacity: .95;
+    background:
+        radial-gradient(ellipse 440px 340px at 12% 18%, rgba(69, 117, 255, .25), transparent 72%),
+        radial-gradient(ellipse 390px 430px at 88% 24%, rgba(169, 91, 255, .22), transparent 72%),
+        radial-gradient(ellipse 470px 330px at 68% 88%, rgba(27, 190, 174, .22), transparent 72%),
+        radial-gradient(ellipse 300px 300px at 35% 65%, rgba(255, 157, 99, .16), transparent 74%);
+    filter: blur(22px);
+}
+@keyframes vividAdminCanvas {
+    0% { background-position: 0% 0%; }
+    50% { background-position: 55% 35%; }
+    100% { background-position: 100% 100%; }
+}
+/* Frosted surfaces reveal the animated color beneath without harming legibility. */
+.header { background: rgba(248, 250, 255, .78) !important; }
+.sidebar { background: rgba(247, 249, 255, .86) !important; }
+.card, .stat-card, .list-item {
+    background: rgba(250, 252, 255, .78) !important;
+    border-color: rgba(255, 255, 255, .76);
+    box-shadow: 0 8px 28px rgba(54, 75, 135, .075);
+}
+.sidebar-user { background: rgba(224, 234, 255, .72); }
+@media (max-width: 900px) {
+    body {
+        background-size: 220% 220%;
+    }
+    .card, .stat-card, .list-item {
+        background: rgba(250, 252, 255, .84) !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body { animation: none !important; }
+}
+
 </style>
 </head>
 <body>
