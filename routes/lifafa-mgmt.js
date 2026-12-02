@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Lifafa = require('../models/Lifafa');
+const { adminAuth: verifyAdminToken } = require('../middleware/admin');
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -104,62 +105,7 @@ async function getAdminUser() {
     return adminUser;
 }
 
-// ============================================
-// MIDDLEWARE: Verify Admin Token
-// ============================================
-async function verifyAdminToken(req, res, next) {
-    try {
-        const token = req.headers.authorization?.split(' ')[1];
-        
-        if (!token) {
-            return res.status(401).json({ 
-                success: false, 
-                message: 'No Token Provided. Please Login To Access This Resource.' 
-            });
-        }
-        
-        if (token.startsWith('Admin_')) {
-            req.user = { isAdmin: true, fullName: 'Admin', tokenType: 'admin_token' };
-            return next();
-        }
-        
-        try {
-            const decoded = jwt.verify(token, JWT_SECRET);
-            if (decoded.isAdmin) {
-                req.user = { isAdmin: true, fullName: decoded.fullName || 'Admin', tokenType: 'jwt', ...decoded };
-                return next();
-            } else {
-                return res.status(403).json({ 
-                    success: false, 
-                    message: 'Access Denied. This Resource Is Restricted To Admins Only.' 
-                });
-            }
-        } catch (jwtError) {
-            if (jwtError.name === 'JsonWebTokenError') {
-                return res.status(401).json({ 
-                    success: false, 
-                    message: 'Invalid Token Format. Please Login Again.' 
-                });
-            }
-            if (jwtError.name === 'TokenExpiredError') {
-                return res.status(401).json({ 
-                    success: false, 
-                    message: 'Token Has Expired. Please Login Again.' 
-                });
-            }
-            return res.status(401).json({ 
-                success: false, 
-                message: 'Authentication Failed.' 
-            });
-        }
-    } catch (error) {
-        console.error('Token Verification Error:', error.message);
-        return res.status(500).json({ 
-            success: false, 
-            message: 'Internal Server Error.' 
-        });
-    }
-}
+// Admin Lifafa routes use shared database-backed admin authentication.
 
 // ============================================
 // GENERATE UNIQUE LIFAFA ID
