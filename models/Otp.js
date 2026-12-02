@@ -6,9 +6,10 @@ const otpSchema = new mongoose.Schema({
     type: { 
         type: String, 
         required: true, 
-        enum: ['login', 'register_email', 'register_telegram', 'reset_password'] 
+        enum: ['login', 'register_email', 'register_telegram', 'reset_password', 'reset'] 
     },
     otp: { type: String, required: true },
+    attempts: { type: Number, default: 0, min: 0 },
     expiresAt: { type: Date, required: true, index: { expires: 0 } }, // TTL index
     createdAt: { type: Date, default: Date.now }
 });
