@@ -1957,7 +1957,7 @@ function renderRecentTx(txs) {
         var typeIcon = isNeg ? 'fa-upload uw-up' : (type.toLowerCase().indexOf('gift') > -1 || type.toLowerCase().indexOf('lifafa') > -1 ? 'fa-gift uw-gift' : 'fa-download uw-down');
         var status = tx.status || 'pending';
         var amount = Number(tx.amount || 0);
-        html += '<tr data-tx-id="' + tx._id + '" onclick="viewTransactionDetails(\\'' + tx._id + '\\')">' +
+        html += '<tr data-tx-id="' + tx._id + '" onclick="viewTransactionDetails(this.dataset.txId)">' +
             '<td>' + (tx.transactionId || tx._id || '—') + '</td><td>' + uName + '</td>' +
             '<td><span class="uw-kind"><i class="fas ' + typeIcon + '"></i>' + type + '</span></td>' +
             '<td><b>' + (isNeg ? '-' : '+') + '₹' + amount.toFixed(2) + '</b></td>' +
