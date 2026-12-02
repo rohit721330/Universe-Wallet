@@ -204,9 +204,10 @@ router.post('/change-password', auth, async (req, res) => {
             return res.status(401).json({ success: false, message: 'Incorrect Current Password' });
         }
         user.password = newPassword;
+        user.passwordChangedAt = new Date();
         await user.save();
         console.log('✅ Password Changed Successfully');
-        res.json({ success: true, message: 'Password Changed Successfully' });
+        res.json({ success: true, message: 'Password Changed Successfully. Please Log In Again.' });
     } catch (error) {
         console.error('⚠️ Password Change Error:', error.message);
         res.status(500).json({ success: false, message: 'Internal Server Error: ' + error.message });
