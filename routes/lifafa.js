@@ -951,22 +951,15 @@ Router.get('/:type', async (Req, Res) => {
                 channels: LifafaData.channels || [], 
                 referAmount: LifafaData.referAmount || 0, 
                 redirectLink: LifafaData.redirectLink || null,
-                accessCode: LifafaData.accessCode || null,
+                requiresAccessCode: !!LifafaData.accessCode,
                 requireChannel: LifafaData.requireChannel || false,
                 requireYoutube: LifafaData.requireYoutube || false,
                 requireRefer: LifafaData.requireRefer || false,
                 createdAt: LifafaData.createdAt, 
                 expiresAt: LifafaData.expiresAt,
-                claimedUsers: LifafaData.claimedUsers.map(function(c) {
-                    return {
-                        telegramId: c.telegramId,
-                        mobile: c.mobile,
-                        fingerprint: c.fingerprint,
-                        claimedAt: c.claimedAt,
-                        winAmount: c.winAmount,
-                        isWinner: c.isWinner
-                    };
-                })
+                totalClaimedAmount: LifafaData.claimedUsers.reduce(function(total, claim) {
+                    return total + (Number(claim.winAmount) || 0);
+                }, 0)
             } 
         });
     } catch (Error) { 
