@@ -78,8 +78,13 @@ function generateOTP() {
 function cleanExpiredOTPs() {
     const now = Date.now();
     for (const [key, value] of global.pinOtpStore.entries()) {
-        if (now > value.expires) {
+        if (!value || now > value.expires) {
             global.pinOtpStore.delete(key);
+        }
+    }
+    for (const [key, value] of global.pinOtpVerifiedStore.entries()) {
+        if (!value || now > value.expires) {
+            global.pinOtpVerifiedStore.delete(key);
         }
     }
 }
@@ -225,21 +230,10 @@ router.post('/change-pin', verifyToken, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Incorrect Current PIN' });
         }
 
-        const userKey = user._id.toString();
-        const verifiedOtp = global.pinOtpVerifiedStore.get(userKey);
-        if (!verifiedOtp || Date.now() > verifiedOtp.expires) {
-            global.pinOtpVerifiedStore.delete(userKey);
-            return res.status(403).json({
-                success: false,
-                message: 'OTP Verification Required. Please Verify A New OTP Before Resetting PIN.'
-            });
-        }
-
-        // Consume the successful OTP verification after the PIN is saved.
+        // Update PIN after verifying the current PIN.
         user.pin = new_pin;
         user.pin_set = true;
         await user.save();
-        global.pinOtpVerifiedStore.delete(userKey);
 
         // ✅ PIN change notification
         if (user.telegramId) {
@@ -472,10 +466,20 @@ router.post('/forgot-pin-reset', verifyToken, async (req, res) => {
             return res.status(200).json({ success: false, message: 'New PIN Must Contain Only Numeric Digits' });
         }
 
-        // ✅ Plain text save
+        const userKey = user._id.toString();
+        const verifiedOtp = global.pinOtpVerifiedStore.get(userKey);
+        if (!verifiedOtp || Date.now() > verifiedOtp.expires) {
+            global.pinOtpVerifiedStore.delete(userKey);
+            return res.status(403).json({
+                success: false,
+                message: 'OTP Verification Required. Please Verify A New OTP Before Resetting PIN.'
+            });
+        }
+
         user.pin = new_pin;
         user.pin_set = true;
         await user.save();
+        global.pinOtpVerifiedStore.delete(userKey);
 
         // ✅ PIN reset notification
         if (user.telegramId) {
