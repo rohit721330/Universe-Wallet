@@ -83,6 +83,7 @@
     .scratch-status{font-size:14px;font-weight:600;margin:10px 0;color:#a0aec0}
     @media(max-width:480px){.container{padding:20px 12px}.claim-card{padding:20px 16px}.prime-id{font-size:22px}.scratch-card{width:160px;height:160px}.scratch-card .scratch-result{font-size:26px}.scratch-btn{padding:12px 30px;font-size:15px}.success-amount{font-size:28px}}
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="container">
@@ -772,7 +773,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-              id: params.id, 
+              id: params.id,
+              initData: window.Telegram?.WebApp?.initData || '',
               mobile: userMobile,
               tgid: params.tgid,
               ref: params.ref, 
@@ -793,7 +795,7 @@
               
               showSuccessAnimation();
               
-              const amount = winAmount || 0;
+              const amount = Number(resultData.data?.amount || 0);
               const isWinnerResult = resultData.data?.isWinner === true;
               const perUser = lifafaData.perUser || '';
               
