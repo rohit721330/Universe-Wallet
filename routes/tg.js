@@ -2,9 +2,9 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const crypto = require('crypto');
+const { auth } = require('../middleware/auth');
 require('dotenv').config();
 
 // ============================================================
@@ -15,7 +15,17 @@ require('dotenv').config();
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const BOT_USERNAME = process.env.BOT_USERNAME;
 const ADMIN_TELEGRAM_ID = process.env.ADMIN_TG_ID;
-const JWT_SECRET = process.env.JWT_SECRET;
+const SETUP_SECRET = process.env.SETUP_SECRET;
+const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ||
+    (BOT_TOKEN ? crypto.createHash('sha256').update(BOT_TOKEN + ':universe-wallet-webhook').digest('hex') : null);
+
+function safeSecretMatch(provided, expected) {
+    if (typeof provided !== 'string' || typeof expected !== 'string' || !provided || !expected) return false;
+    const providedBuffer = Buffer.from(provided);
+    const expectedBuffer = Buffer.from(expected);
+    return providedBuffer.length === expectedBuffer.length &&
+        crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+}
 
 // ============================================================
 // COLOR CONSTANTS FOR CONSOLE LOGS
@@ -94,29 +104,6 @@ async function sendTelegramMessage(chatId, message) {
 }
 
 // ============================================================
-// HELPER: VERIFY JWT TOKEN & GET USER
-// ============================================================
-async function getUserFromToken(req) {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        logError('Missing Or Invalid Authorization Header');
-        throw new Error('Missing Or Invalid Authorization Header');
-    }
-
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
-    
-    const user = await User.findById(decoded.userId);
-    if (!user) {
-        logError(`User Not Found: ${decoded.userId}`);
-        throw new Error('User Not Found');
-    }
-
-    logInfo(`User Authenticated: ${user.fullName || user.mobile}`);
-    return user;
-}
-
-// ============================================================
 // HELPER: GENERATE OTP (6-DIGIT)
 // ============================================================
 function generateOTP() {
@@ -144,10 +131,10 @@ function getCurrentDateTime() {
 // ============================================================
 // ROUTE: GET TELEGRAM STATUS
 // ============================================================
-router.get('/status', async (req, res) => {
+router.get('/status', auth, async (req, res) => {
     try {
         logInfo('Getting Telegram Status...');
-        const user = await getUserFromToken(req);
+        const user = req.user;
 
         logSuccess(`Telegram Status: ${user.telegramId || 'Not Linked'}`);
         res.json({
@@ -167,7 +154,7 @@ router.get('/status', async (req, res) => {
 // ============================================================
 // ROUTE: SEND OTP TO TELEGRAM
 // ============================================================
-router.post('/send-otp', async (req, res) => {
+router.post('/send-otp', auth, async (req, res) => {
     try {
         const { telegramId } = req.body;
         const dateTime = getCurrentDateTime();
@@ -181,7 +168,7 @@ router.post('/send-otp', async (req, res) => {
             });
         }
 
-        const user = await getUserFromToken(req);
+        const user = req.user;
 
         if (user.telegramId) {
             logError(`Telegram Already Linked For User: ${user._id}`);
@@ -207,7 +194,7 @@ router.post('/send-otp', async (req, res) => {
             }
         }, 5 * 60 * 1000);
 
-        logSuccess(`OTP Generated For ${telegramId}: ${otp}`);
+        logInfo(`OTP Generated For ${telegramId}`);
 
         const otpMessage = 
 `OTP Section
@@ -249,7 +236,7 @@ Do Not Share This OTP With Anyone.`;
 // ============================================================
 // ROUTE: VERIFY OTP & LINK TELEGRAM
 // ============================================================
-router.post('/verify-otp', async (req, res) => {
+router.post('/verify-otp', auth, async (req, res) => {
     try {
         const { telegramId, otp } = req.body;
         const dateTime = getCurrentDateTime();
@@ -272,6 +259,13 @@ router.post('/verify-otp', async (req, res) => {
             });
         }
 
+        if (storedData.userId !== req.user._id.toString()) {
+            return res.status(403).json({
+                success: false,
+                message: 'This OTP Does Not Belong To The Authenticated Account'
+            });
+        }
+
         if (Date.now() > storedData.expiresAt) {
             otpStore.delete(telegramId);
             logError(`OTP Expired For ${telegramId}`);
@@ -282,21 +276,14 @@ router.post('/verify-otp', async (req, res) => {
         }
 
         if (storedData.otp !== otp) {
-            logError(`Incorrect OTP For ${telegramId}: ${otp}`);
+            logError(`Incorrect OTP For ${telegramId}`);
             return res.status(400).json({
                 success: false,
                 message: 'Incorrect OTP — Please Try Again',
             });
         }
 
-        const user = await User.findById(storedData.userId);
-        if (!user) {
-            logError(`User Not Found: ${storedData.userId}`);
-            return res.status(404).json({
-                success: false,
-                message: 'User Not Found — Please Login Again',
-            });
-        }
+        const user = req.user;
 
         const existingUser = await User.findOne({ telegramId });
         if (existingUser && existingUser._id.toString() !== user._id.toString()) {
@@ -343,10 +330,10 @@ You Can Now Receive Notifications.`;
 // ============================================================
 // ROUTE: UNLINK TELEGRAM (NO OTP REQUIRED)
 // ============================================================
-router.post('/unlink', async (req, res) => {
+router.post('/unlink', auth, async (req, res) => {
     try {
         logInfo('Unlinking Telegram...');
-        const user = await getUserFromToken(req);
+        const user = req.user;
 
         if (!user.telegramId) {
             logError('No Telegram Account To Unlink');
@@ -394,6 +381,11 @@ You Will No Longer Receive Alerts On This Account.`;
 // ============================================================
 router.post('/webhook', async (req, res) => {
     try {
+        const webhookSecret = req.headers['x-telegram-bot-api-secret-token'];
+        if (!TELEGRAM_WEBHOOK_SECRET || !safeSecretMatch(webhookSecret, TELEGRAM_WEBHOOK_SECRET)) {
+            return res.sendStatus(401);
+        }
+
         const { message } = req.body;
         if (!message) {
             return res.sendStatus(200);
@@ -447,26 +439,39 @@ To Link, Please Try To Contact Support Team.`;
 router.post('/set-webhook', async (req, res) => {
     try {
         if (!BOT_TOKEN) {
-            logError('BOT_TOKEN Is Not Configured');
-            return res.status(500).json({
-                success: false,
-                message: 'BOT_TOKEN Is Not Configured',
-            });
+            return res.status(500).json({ success: false, message: 'BOT_TOKEN Is Not Configured' });
         }
-        const webhookUrl = req.body.url || `${process.env.APP_URL || 'https://universal-wallet.vercel.app'}/api/tg/webhook`;
-        const url = `https://api.telegram.org/bot${BOT_TOKEN}/setWebhook?url=${webhookUrl}`;
-        const response = await axios.get(url);
-        logSuccess(`Webhook Set Successfully: ${webhookUrl}`);
-        res.json({
+        if (!SETUP_SECRET) {
+            return res.status(503).json({ success: false, message: 'Webhook Admin Secret Is Not Configured' });
+        }
+
+        const providedSecret = req.headers['x-setup-secret'];
+        if (!safeSecretMatch(providedSecret, SETUP_SECRET)) {
+            return res.status(403).json({ success: false, message: 'Admin Authorization Required' });
+        }
+
+        if (!TELEGRAM_WEBHOOK_SECRET) {
+            return res.status(503).json({ success: false, message: 'Telegram Webhook Secret Is Not Available' });
+        }
+
+        const baseUrl = (process.env.APP_URL || 'https://universal-wallet.vercel.app').replace(/\\/$/, '');
+        const webhookUrl = `${baseUrl}/api/tg/webhook`;
+        const response = await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
+            url: webhookUrl,
+            secret_token: TELEGRAM_WEBHOOK_SECRET
+        });
+
+        logSuccess('Telegram Webhook Set Successfully');
+        return res.json({
             success: true,
             message: 'Webhook Set Successfully',
-            data: response.data,
+            data: response.data
         });
     } catch (error) {
         logError(`Set Webhook Error: ${error.message}`);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: error.message || 'Failed To Set Webhook — Please Try Again',
+            message: 'Failed To Set Webhook — Please Try Again'
         });
     }
 });
@@ -474,20 +479,28 @@ router.post('/set-webhook', async (req, res) => {
 // ============================================================
 // ROUTE: CLEANUP EXPIRED OTPS
 // ============================================================
-router.post('/cleanup-otps', (req, res) => {
+router.post('/cleanup-otps', auth, (req, res) => {
+    if (!req.user || !req.user.isAdmin) {
+        return res.status(403).json({
+            success: false,
+            message: 'Admin Access Required'
+        });
+    }
+
     const now = Date.now();
     let count = 0;
     for (const [key, value] of otpStore.entries()) {
-        if (now > value.expiresAt) {
+        if (!value || now > value.expiresAt) {
             otpStore.delete(key);
             count++;
         }
     }
+
     logInfo(`Cleaned Up ${count} Expired OTPs`);
-    res.json({
+    return res.json({
         success: true,
         message: `Cleaned Up ${count} Expired OTPs`,
-        count,
+        count
     });
 });
 
