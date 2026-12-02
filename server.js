@@ -64,15 +64,11 @@ function safeCompareSecret(provided, expected) {
 // Extract setup secret WITHOUT ever logging it
 // =========================================================
 function extractSetupSecret(req) {
+    // Accept the setup secret only from the dedicated HTTP header.
+    // Never read it from URL query parameters or request bodies.
     const headerSecret = req.headers['x-setup-secret'];
-    if (typeof headerSecret === 'string' && headerSecret.length > 0) {
-        return headerSecret;
-    }
-    if (req.body && typeof req.body.secret === 'string' && req.body.secret.length > 0) {
-        return req.body.secret;
-    }
-    if (req.query && typeof req.query.secret === 'string' && req.query.secret.length > 0) {
-        return req.query.secret;
+    if (typeof headerSecret === 'string' && headerSecret.trim().length > 0) {
+        return headerSecret.trim();
     }
     return null;
 }
@@ -82,13 +78,7 @@ function extractSetupSecret(req) {
 // =========================================================
 function logSetupAttempt(tag, req, success, reason) {
     const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
-    const source = req.headers['x-setup-secret']
-        ? 'header'
-        : (req.body && req.body.secret)
-            ? 'body'
-            : req.query && req.query.secret
-                ? 'query'
-                : 'none';
+    const source = req.headers['x-setup-secret'] ? 'header' : 'none';
     const status = success ? '✅' : '❌';
     console.log(`[${new Date().toISOString()}] [${tag}] ${status} IP: ${ip} | Source: ${source} | ${reason}`);
 }
@@ -214,7 +204,7 @@ const setupAdminHandler = async (req, res) => {
             return res.status(403).json({
                 success: false,
                 message: '❌ Secret key required.',
-                hint: 'Send X-Setup-Secret header (preferred) OR ?secret= query param.'
+                hint: 'Send the X-Setup-Secret HTTP header.'
             });
         }
 
@@ -410,7 +400,7 @@ const setupAdminHandler = async (req, res) => {
 };
 
 app.post('/setup-admin', setupAdminHandler);
-app.get('/setup-admin', setupAdminHandler);
+// GET is intentionally not supported for admin setup.
 
 // ============================================================
 // POST /reset-admin — Wipe ALL admins (no new admin created)
@@ -520,7 +510,7 @@ const resetAdminHandler = async (req, res) => {
 };
 
 app.post('/reset-admin', resetAdminHandler);
-app.get('/reset-admin', resetAdminHandler);
+// GET is intentionally not supported for destructive admin reset.
 
 // ⚠️ TEMPORARY DEBUG ROUTE — Delete after use
 app.get('/referral-test', (req, res) => {
