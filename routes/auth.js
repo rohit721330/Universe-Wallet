@@ -310,7 +310,7 @@ async function saveOtp(identifier, type, otp) {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     await Otp.findOneAndUpdate(
         { identifier: String(identifier), type },
-        { otp, expiresAt },
+        { otp, expiresAt, attempts: 0 },
         { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 }
@@ -450,7 +450,7 @@ router.post('/login', loginLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Mobile & Password Required' });
         }
 
-        const user = await User.findOne({ mobile, isDeleted: false });
+        const user = await User.findOne({ mobile, isDeleted: false }).select('+password');
         if (!user) {
             return res.status(200).json({ success: false, message: 'User Not Found. Please Check Your Mobile Number.' });
         }
@@ -949,7 +949,7 @@ router.post('/send-forgot-password-otp', otpLimiter, async (req, res) => {
         const otp = generateOTP();
         await saveOtp(identifier, 'reset', otp);
 
-        console.log(`📱 Forget Password OTP For ${identifier}: ${otp}`);
+        // Password-reset OTPs must never be written to application logs.
 
         const otpMessage =
 `<b>─────────────</b>
@@ -1004,8 +1004,11 @@ router.post('/reset-password', async (req, res) => {
             return res.status(200).json({ success: false, message: 'OTP and password are required.' });
         }
 
-        if (password.length < 4) {
-            return res.status(200).json({ success: false, message: 'Password must be at least 4 characters long.' });
+        if (typeof password !== 'string' || password.length < 8 || password.length > 15) {
+            return res.status(400).json({ success: false, message: 'Password must be 8-15 characters long.' });
+        }
+        if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+            return res.status(400).json({ success: false, message: 'Password must contain uppercase, lowercase, and number.' });
         }
 
         if (mobile) {
@@ -1028,12 +1031,19 @@ router.post('/reset-password', async (req, res) => {
         }
 
         if (storedData.otp !== otp) {
-            return res.status(200).json({ success: false, message: 'Invalid OTP. Please enter the correct 6-digit code.' });
+            const nextAttempts = (storedData.attempts || 0) + 1;
+            if (nextAttempts >= 5) {
+                await deleteOtp(identifier, 'reset');
+                return res.status(429).json({ success: false, message: 'Too many incorrect OTP attempts. Please request a new OTP.' });
+            }
+            await Otp.updateOne({ _id: storedData._id }, { $set: { attempts: nextAttempts } });
+            return res.status(400).json({ success: false, message: 'Invalid OTP. Please enter the correct 6-digit code.' });
         }
 
         await deleteOtp(identifier, 'reset');
 
         user.password = password;
+        user.passwordChangedAt = new Date();
         await user.save();
 
         if (user.telegramId && BOT_TOKEN) {

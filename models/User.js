@@ -1,6 +1,7 @@
 // FILE: models/User.js
 const mongoose = require('mongoose');
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 
 const default_logo = 'https://raw.githubusercontent.com/rohit721330/Logo-Picture/main/universe-wallet-logo.png';
 
@@ -9,7 +10,8 @@ const userSchema = new mongoose.Schema({
     mobile: { type: String, required: [true, 'Mobile number is required'], trim: true, match: [/^[0-9]{10}$/, 'Please enter a valid 10-digit mobile number'] },
     email: { type: String, required: [true, 'Email address is required'], trim: true, lowercase: true, match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'] },
     telegramId: { type: String, trim: true },
-    password: { type: String, required: [true, 'Password is required'] },
+    password: { type: String, required: [true, 'Password is required'], select: false },
+    passwordChangedAt: { type: Date, default: null },
     pin: { type: String, default: null },
     pin_set: { type: Boolean, default: false },
     balance: { type: Number, default: 0, min: 0 },
@@ -119,6 +121,14 @@ userSchema.pre('save', async function(next) {
     try {
         if (!this.profilePicture) this.profilePicture = default_logo;
 
+        // Hash every newly set or changed password before it reaches MongoDB.
+        // Existing bcrypt hashes are not hashed a second time.
+        if (this.isModified('password') && this.password) {
+            if (!this.password.startsWith('$2')) {
+                this.password = await bcrypt.hash(this.password, 12);
+            }
+        }
+
         // Wallet ID
         if (this.isNew && !this.walletId) {
             const User = this.constructor;
@@ -177,8 +187,27 @@ userSchema.pre('save', async function(next) {
 // METHODS
 // ============================================
 userSchema.methods.comparePassword = async function(candidatePassword) {
-    if (!candidatePassword) return false;
-    return candidatePassword === this.password;
+    if (typeof candidatePassword !== 'string' || !candidatePassword || !this.password) return false;
+
+    const storedPassword = this.password;
+    if (storedPassword.startsWith('$2')) {
+        try {
+            return await bcrypt.compare(candidatePassword, storedPassword);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    // Migrate legacy plaintext passwords after a successful verification.
+    if (candidatePassword !== storedPassword) return false;
+    const hashedPassword = await bcrypt.hash(candidatePassword, 12);
+    const result = await this.constructor.updateOne(
+        { _id: this._id, password: storedPassword },
+        { $set: { password: hashedPassword } }
+    );
+    if (result.matchedCount !== 1) return false;
+    this.password = hashedPassword;
+    return true;
 };
 
 userSchema.methods.comparePin = async function(candidatePin) {

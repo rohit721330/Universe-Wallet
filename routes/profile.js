@@ -193,7 +193,7 @@ router.post('/change-password', auth, async (req, res) => {
         if (!hasUppercase || !hasLowercase || !hasNumber) {
             return res.status(400).json({ success: false, message: 'New Password Must Contain Uppercase, Lowercase And Number' });
         }
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select('+password');
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
@@ -204,9 +204,10 @@ router.post('/change-password', auth, async (req, res) => {
             return res.status(401).json({ success: false, message: 'Incorrect Current Password' });
         }
         user.password = newPassword;
+        user.passwordChangedAt = new Date();
         await user.save();
         console.log('✅ Password Changed Successfully');
-        res.json({ success: true, message: 'Password Changed Successfully' });
+        res.json({ success: true, message: 'Password Changed Successfully. Please Log In Again.' });
     } catch (error) {
         console.error('⚠️ Password Change Error:', error.message);
         res.status(500).json({ success: false, message: 'Internal Server Error: ' + error.message });
@@ -261,7 +262,7 @@ router.post('/delete-account', auth, async (req, res) => {
             console.log('❌ Password Required');
             return res.status(400).json({ success: false, message: 'Please Provide Your Password To Confirm Deletion' });
         }
-        const user = await User.findById(req.userId);
+        const user = await User.findById(req.userId).select('+password');
         if (!user) {
             console.log('❌ User Not Found');
             return res.status(404).json({ success: false, message: 'User Not Found' });
