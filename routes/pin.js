@@ -1,17 +1,18 @@
 // FILE: routes/pin.js
 const router = require('express').Router();
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const { auth: verifyToken } = require('../middleware/auth');
 require('dotenv').config();
 
 // ===== INITIALIZE GLOBAL STORES =====
 if (!global.pinOtpStore) {
     global.pinOtpStore = new Map();
 }
+if (!global.pinOtpVerifiedStore) {
+    global.pinOtpVerifiedStore = new Map();
+}
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_TELEGRAM_ID = process.env.ADMIN_TG_ID;
-const JWT_SECRET = process.env.JWT_SECRET;
 
 // ============================================
 // HELPER FUNCTIONS
@@ -83,40 +84,6 @@ function cleanExpiredOTPs() {
     }
 }
 setInterval(cleanExpiredOTPs, 60000);
-
-// ============================================
-// VERIFY TOKEN MIDDLEWARE
-// ============================================
-const verifyToken = async (req, res, next) => {
-    try {
-        if (!JWT_SECRET) {
-            return res.status(200).json({ success: false, message: 'Server Configuration Error' });
-        }
-
-        const token = req.headers.authorization?.split(' ')[1];
-        if (!token) {
-            return res.status(200).json({ success: false, message: 'Authentication Token Is Missing' });
-        }
-        
-        const decoded = jwt.verify(token, JWT_SECRET);
-        const user = await User.findById(decoded.userId);
-        
-        if (!user) {
-            return res.status(200).json({ success: false, message: 'User Not Found' });
-        }
-        
-        req.user = user;
-        next();
-    } catch (error) {
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(200).json({ success: false, message: 'Invalid Token' });
-        }
-        if (error.name === 'TokenExpiredError') {
-            return res.status(200).json({ success: false, message: 'Token Expired' });
-        }
-        return res.status(200).json({ success: false, message: 'Authentication Error' });
-    }
-};
 
 // ============================================
 // SET PIN — Plain text
@@ -258,10 +225,21 @@ router.post('/change-pin', verifyToken, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Incorrect Current PIN' });
         }
 
-        // ✅ Plain text save
+        const userKey = user._id.toString();
+        const verifiedOtp = global.pinOtpVerifiedStore.get(userKey);
+        if (!verifiedOtp || Date.now() > verifiedOtp.expires) {
+            global.pinOtpVerifiedStore.delete(userKey);
+            return res.status(403).json({
+                success: false,
+                message: 'OTP Verification Required. Please Verify A New OTP Before Resetting PIN.'
+            });
+        }
+
+        // Consume the successful OTP verification after the PIN is saved.
         user.pin = new_pin;
         user.pin_set = true;
         await user.save();
+        global.pinOtpVerifiedStore.delete(userKey);
 
         // ✅ PIN change notification
         if (user.telegramId) {
@@ -385,6 +363,7 @@ router.post('/forgot-pin-send-otp', verifyToken, async (req, res) => {
 
         const otp = generateOTP();
         const expires = Date.now() + 5 * 60 * 1000;
+        global.pinOtpVerifiedStore.delete(user._id.toString());
         global.pinOtpStore.set(user._id.toString(), { otp, expires });
 
         user.lastOTPTime = Date.now();
@@ -457,6 +436,10 @@ router.post('/forgot-pin-verify-otp', verifyToken, async (req, res) => {
         }
 
         global.pinOtpStore.delete(user._id.toString());
+        global.pinOtpVerifiedStore.set(user._id.toString(), {
+            verifiedAt: Date.now(),
+            expires: Date.now() + 5 * 60 * 1000
+        });
         res.status(200).json({ success: true, message: 'OTP Verified Successfully' });
 
     } catch (error) {
