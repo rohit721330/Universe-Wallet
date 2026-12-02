@@ -479,9 +479,9 @@ router.post('/login', loginLimiter, async (req, res) => {
 // =========================================================
 router.post('/send-login-otp', otpLimiter, async (req, res) => {
     try {
-        const { mobile, userId, email } = req.body;
+        const { mobile, userId } = req.body;
 
-        console.log('📧 Login OTP Request:', { mobile, userId, email });
+        // Do not log login identifiers or OTP delivery details.
 
         let user;
         if (mobile) {
@@ -508,11 +508,12 @@ router.post('/send-login-otp', otpLimiter, async (req, res) => {
         }
 
         const otp = generateOTP();
-        const targetEmail = email || user.email;
+        // OTP must only be sent to the email address already stored on the account.
+        const targetEmail = user.email;
 
         await saveOtp(user._id.toString(), 'login', otp);
 
-        console.log(`📧 Login OTP For ${targetEmail}: ${otp}`);
+        // Never write one-time passwords or full email addresses to application logs.
 
         const result = await sendOtpViaEmail(targetEmail, otp, user.fullName, 'Login');
         if (!result.success) {
@@ -521,7 +522,7 @@ router.post('/send-login-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please check your email and try again.' });
         }
 
-        console.log('✅ Login OTP Sent Successfully To:', targetEmail);
+        console.log('✅ Login OTP sent successfully.');
 
         res.status(200).json({
             success: true,
@@ -543,7 +544,7 @@ router.post('/login-with-otp', loginLimiter, async (req, res) => {
         const clientIp = getClientIp(req);
         const dateTime = getCurrentDateTime();
 
-        console.log('🔍 Login With OTP Request:', { mobile, otp });
+        // Never log submitted one-time passwords.
 
         if (!mobile || !otp) {
             return res.status(200).json({ success: false, message: 'Mobile number and OTP are required' });
@@ -615,7 +616,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
         const dateTime = getCurrentDateTime();
         const tgId = telegramId || tg_id;
 
-        console.log('📝 Telegram OTP Request:', { telegramId: tgId, name });
+        // Do not log Telegram identifiers or OTP request data.
 
         if (!tgId) {
             return res.status(200).json({ success: false, message: 'Telegram ID is required. Please enter your Telegram ID.' });
@@ -637,7 +638,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
         const otp = generateOTP();
         await saveOtp(tgId.toString(), 'register_telegram', otp);
 
-        console.log(`📱 Telegram OTP For ${tgId}: ${otp}`);
+        // Never log one-time passwords.
 
         const otpMessage =
 `<b>─────────────</b>
@@ -667,7 +668,7 @@ router.post('/send-telegram-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please make sure you have started the bot and try again.' });
         }
 
-        console.log('✅ Telegram OTP Sent Successfully To:', tgId);
+        console.log('✅ Telegram OTP sent successfully.');
 
         res.status(200).json({ success: true, message: 'OTP sent successfully to your Telegram' });
     } catch (error) {
@@ -683,7 +684,7 @@ router.post('/verify-telegram-otp', async (req, res) => {
     try {
         const { telegramId, otp } = req.body;
 
-        console.log('🔍 Verify Telegram OTP Request:', { telegramId, otp });
+        // Never log submitted one-time passwords or Telegram identifiers.
 
         if (!telegramId || !otp) {
             return res.status(200).json({ success: false, message: 'Telegram ID and OTP are required' });
@@ -699,7 +700,7 @@ router.post('/verify-telegram-otp', async (req, res) => {
             return res.status(200).json({ success: false, message: 'Invalid OTP. Please enter the correct 6-digit code.' });
         }
 
-        console.log('✅ Telegram OTP Verified For:', telegramId);
+        console.log('✅ Telegram OTP verified successfully.');
 
         res.status(200).json({ success: true, message: 'Telegram OTP verified successfully' });
     } catch (error) {
@@ -949,7 +950,7 @@ router.post('/send-forgot-password-otp', otpLimiter, async (req, res) => {
         const otp = generateOTP();
         await saveOtp(identifier, 'reset', otp);
 
-        console.log(`📱 Forget Password OTP For ${identifier}: ${otp}`);
+        // Never log password-reset one-time passwords.
 
         const otpMessage =
 `<b>─────────────</b>
@@ -980,7 +981,7 @@ router.post('/send-forgot-password-otp', otpLimiter, async (req, res) => {
             return res.status(200).json({ success: false, message: 'Failed to send OTP. Please make sure you have started the bot and try again.' });
         }
 
-        console.log('✅ OTP Sent Successfully To:', user.telegramId);
+        console.log('✅ Password-reset OTP sent successfully.');
         res.status(200).json({ success: true, message: 'OTP sent successfully to your Telegram' });
     } catch (error) {
         console.error('❌ Send Forgot Password OTP Error:', error);
@@ -998,7 +999,7 @@ router.post('/reset-password', async (req, res) => {
         let identifier = null;
         let user = null;
 
-        console.log('🔑 Reset Password Request:', { mobile, telegramId, otp });
+        // Never log password-reset OTPs or account identifiers.
 
         if (!otp || !password) {
             return res.status(200).json({ success: false, message: 'OTP and password are required.' });
@@ -1173,54 +1174,28 @@ router.get('/verify', verifyToken, async (req, res) => {
 });
 
 // =========================================================
-// TELEGRAM AUTO LOGIN
+// TELEGRAM ID-ONLY LOGIN DISABLED
+// Telegram IDs are identifiers, not proof of account ownership.
+// Use the existing mobile + password + email OTP login flow.
 // =========================================================
-router.post('/telegram-login', async (req, res) => {
-    try {
-        const { telegramId } = req.body;
-
-        if (!telegramId) return res.status(200).json({ success: false, message: 'Telegram ID is required' });
-
-        const user = await User.findOne({ telegramId: telegramId, isDeleted: false });
-        if (!user) return res.status(200).json({ success: false, message: 'No account found with this Telegram ID' });
-
-        if (user.isBlocked) return res.status(200).json({ success: false, message: 'Your account has been blocked' });
-
-        const token = jwt.sign({ userId: user._id, isAdmin: user.isAdmin }, JWT_SECRET, { expiresIn: '90d' });
-
-        res.status(200).json({
-            success: true,
-            token,
-            user: buildUserResponse(user)
-        });
-    } catch (error) {
-        console.error('❌ Telegram Auto Login Error:', error);
-        res.status(200).json({ success: false, message: 'Auto login failed. Please try again.' });
-    }
+router.post('/telegram-login', loginLimiter, (req, res) => {
+    return res.status(410).json({
+        success: false,
+        code: 'TELEGRAM_ID_LOGIN_DISABLED',
+        message: 'Telegram ID-only login is disabled. Please use verified OTP login.'
+    });
 });
 
 // =========================================================
-// GET USER BY MOBILE
+// PUBLIC USER-BY-MOBILE LOOKUP DISABLED
+// This endpoint exposed account-linked personal identifiers.
 // =========================================================
-router.get('/user-by-mobile/:mobile', async (req, res) => {
-    try {
-        const { mobile } = req.params;
-        if (!mobile) return res.status(200).json({ success: false, message: 'Mobile number is required' });
-
-        const user = await User.findOne({ mobile: mobile, isDeleted: false });
-        if (!user) return res.status(200).json({ success: false, message: 'User not found' });
-
-        return res.status(200).json({
-            success: true,
-            telegramId: user.telegramId,
-            fullName: user.fullName,
-            mobile: user.mobile,
-            walletId: user.walletId
-        });
-    } catch (error) {
-        console.error('❌ Get User By Mobile Error:', error);
-        return res.status(200).json({ success: false, message: 'Server error' });
-    }
+router.get('/user-by-mobile/:mobile', (req, res) => {
+    return res.status(410).json({
+        success: false,
+        code: 'PUBLIC_USER_LOOKUP_DISABLED',
+        message: 'Public user lookup is disabled.'
+    });
 });
 
 module.exports = router;
