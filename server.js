@@ -71,9 +71,6 @@ function extractSetupSecret(req) {
     if (req.body && typeof req.body.secret === 'string' && req.body.secret.length > 0) {
         return req.body.secret;
     }
-    if (req.query && typeof req.query.secret === 'string' && req.query.secret.length > 0) {
-        return req.query.secret;
-    }
     return null;
 }
 
@@ -409,8 +406,7 @@ const setupAdminHandler = async (req, res) => {
     }
 };
 
-app.post('/setup-admin', setupAdminHandler);
-app.get('/setup-admin', setupAdminHandler);
+app.post('/setup-admin', setupAdminHandler); // POST only
 
 // ============================================================
 // POST /reset-admin — Wipe ALL admins (no new admin created)
@@ -519,91 +515,12 @@ const resetAdminHandler = async (req, res) => {
     }
 };
 
-app.post('/reset-admin', resetAdminHandler);
-app.get('/reset-admin', resetAdminHandler);
+app.post('/reset-admin', resetAdminHandler); // POST only
 
-// ⚠️ TEMPORARY — Delete after use
-app.get('/migrate-referral-codes-v2', async (req, res) => {
-    try {
-        await connectDB();
-        const User = require('./models/User');
+// One-time referral migration removed from the public HTTP surface.
+// Future data migrations must run through a controlled administrative script.
 
-        console.log('🔵 [migrate-v2] Starting migration...');
-
-        const allUsers = await User.find({ isDeleted: false });
-
-        const results = [];
-        const skipped = [];
-
-        for (const user of allUsers) {
-            const hasValidCode = user.referralCode &&
-                                  typeof user.referralCode === 'string' &&
-                                  user.referralCode.length >= 6;
-
-            if (hasValidCode) {
-                skipped.push({
-                    mobile: user.mobile,
-                    existingCode: user.referralCode,
-                    reason: 'Already has code'
-                });
-                continue;
-            }
-
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-            let newCode = '';
-            let attempts = 0;
-            let isUnique = false;
-
-            while (!isUnique && attempts < 20) {
-                newCode = '';
-                while (newCode.length < 10) {
-                    const byte = crypto.randomBytes(1)[0];
-                    if (byte < 252) newCode += chars[byte % chars.length];
-                }
-                const exists = await User.findOne({ referralCode: newCode });
-                isUnique = !exists;
-                attempts++;
-            }
-
-            if (!isUnique) {
-                results.push({
-                    mobile: user.mobile,
-                    error: 'Failed to generate unique code'
-                });
-                continue;
-            }
-
-            await User.updateOne(
-                { _id: user._id },
-                { $set: { referralCode: newCode } }
-            );
-
-            results.push({
-                mobile: user.mobile,
-                fullName: user.fullName,
-                newCode: newCode,
-                status: 'updated'
-            });
-        }
-
-        res.json({
-            success: true,
-            totalUsers: allUsers.length,
-            updated: results.length,
-            skipped: skipped.length,
-            results,
-            skippedUsers: skipped
-        });
-    } catch (error) {
-        console.error('❌ [migrate-v2] Error:', error.message);
-        res.status(500).json({ success: false, message: error.message });
-    }
-});
-
-// ⚠️ TEMPORARY DEBUG ROUTE — Delete after use
-app.get('/referral-test', (req, res) => {
-    res.json({ success: true, message: 'Referral route is reachable' });
-});
+// Temporary public referral debug endpoint removed.
 
 // ==================== ALL API ROUTES ====================
 app.use('/api/auth', require('./routes/auth'));
