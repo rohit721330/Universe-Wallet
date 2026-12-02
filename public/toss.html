@@ -330,16 +330,8 @@
       };
 
       function calculateClaimedStats() {
-        let totalClaimed = 0;
-        let claimedCount = 0;
-        if (lifafaData && lifafaData.claimedUsers && lifafaData.claimedUsers.length > 0) {
-          claimedCount = lifafaData.claimedUsers.length;
-          lifafaData.claimedUsers.forEach(claim => {
-            if (claim.winAmount) {
-              totalClaimed += claim.winAmount;
-            }
-          });
-        }
+        const totalClaimed = Number(lifafaData?.totalClaimedAmount || 0);
+        const claimedCount = Number(lifafaData?.claimedCount || 0);
         return { totalClaimed, claimedCount };
       }
 
@@ -508,7 +500,7 @@
           }
 
           const isVerified = !!params.tgid;
-          const alreadyClaimed = lifafaData.claimedUsers && lifafaData.claimedUsers.some(c => c.fingerprint === fingerprint);
+          const alreadyClaimed = false; // Claim ownership is checked securely by the server.
           const isCompleted = lifafaData.remainingUsers <= 0 || lifafaData.status === 'completed';
           const isExpired = lifafaData.status === 'expired' || lifafaData.isExpired;
 
@@ -549,7 +541,7 @@
             return;
           }
 
-          const hasAccessCode = lifafaData.accessCode && lifafaData.accessCode.trim() !== '';
+          const hasAccessCode = lifafaData.requiresAccessCode === true;
           if (hasAccessCode) {
             elements.accessCodeInput.style.display = 'block';
             elements.accessCodeInput.placeholder = 'Eɴᴛᴇʀ Aᴄᴄᴇꜱꜱ Cᴏᴅᴇ (Rᴇǫᴜɪʀᴇᴅ)';
@@ -745,11 +737,7 @@
           return;
         }
 
-        if (lifafaData.claimedUsers && lifafaData.claimedUsers.some(c => c.fingerprint === fingerprint)) {
-          showToast('Tʜɪꜱ Dᴇᴠɪᴄᴇ Hᴀꜱ Aʟʀᴇᴀᴅʏ Cʟᴀɪᴍᴇᴅ Tʜɪꜱ Lɪꜰᴀꜰᴀ');
-          showErrorAnimation(btn);
-          return;
-        }
+        // Server enforces per-user and per-device claim limits.
 
         if (lifafaData.remainingUsers <= 0) {
           showToast('Aʟʟ Uꜱᴇʀꜱ Hᴀᴠᴇ Cʟᴀɪᴍᴇᴅ Tʜɪꜱ Lɪꜰᴀꜰᴀ');
@@ -757,14 +745,7 @@
           return;
         }
 
-        if (lifafaData.accessCode && lifafaData.accessCode.trim() !== '') {
-          const inputCode = elements.accessCodeInput.value.trim();
-          if (inputCode !== lifafaData.accessCode) {
-            showToast('Iɴᴠᴀʟɪᴅ Aᴄᴄᴇꜱꜱ Cᴏᴅᴇ. Pʟᴇᴀꜱᴇ Tʀʏ Aɢᴀɪɴ.');
-            showErrorAnimation(btn);
-            return;
-          }
-        }
+        // The access code is verified only by the server; never expose it to the client.
 
         isProcessing = true;
         btn.disabled = true;
