@@ -17,6 +17,8 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const BOT_USERNAME = process.env.BOT_USERNAME;
 const ADMIN_TELEGRAM_ID = process.env.ADMIN_TG_ID;
 const JWT_SECRET = process.env.JWT_SECRET;
+const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ||
+    (BOT_TOKEN ? crypto.createHash('sha256').update(BOT_TOKEN).digest('hex') : null);
 
 // ============================================================
 // COLOR CONSTANTS FOR CONSOLE LOGS
@@ -395,6 +397,13 @@ You Will No Longer Receive Alerts On This Account.`;
 // ============================================================
 router.post('/webhook', async (req, res) => {
     try {
+        const suppliedSecret = req.headers['x-telegram-bot-api-secret-token'];
+        if (!TELEGRAM_WEBHOOK_SECRET || typeof suppliedSecret !== 'string' ||
+            suppliedSecret.length !== TELEGRAM_WEBHOOK_SECRET.length ||
+            !crypto.timingSafeEqual(Buffer.from(suppliedSecret), Buffer.from(TELEGRAM_WEBHOOK_SECRET))) {
+            return res.sendStatus(403);
+        }
+
         const { message } = req.body;
         if (!message) {
             return res.sendStatus(200);
@@ -454,9 +463,15 @@ router.post('/set-webhook', adminAuth, async (req, res) => {
                 message: 'BOT_TOKEN Is Not Configured',
             });
         }
-        const webhookUrl = req.body.url || `${process.env.APP_URL || 'https://universal-wallet.vercel.app'}/api/tg/webhook`;
-        const url = `https://api.telegram.org/bot${BOT_TOKEN}/setWebhook?url=${webhookUrl}`;
-        const response = await axios.get(url);
+        const webhookUrl = req.body.url || `${process.env.APP_URL || 'https://universe-wallet.vercel.app'}/api/tg/webhook`;
+        if (typeof webhookUrl !== 'string' || !/^https:\/\//i.test(webhookUrl)) {
+            return res.status(400).json({ success: false, message: 'A valid HTTPS webhook URL is required.' });
+        }
+        const response = await axios.post(
+            `https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`,
+            { url: webhookUrl, secret_token: TELEGRAM_WEBHOOK_SECRET },
+            { timeout: 15000 }
+        );
         logSuccess(`Webhook Set Successfully: ${webhookUrl}`);
         res.json({
             success: true,
