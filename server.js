@@ -211,7 +211,7 @@ const setupAdminHandler = async (req, res) => {
             return res.status(403).json({
                 success: false,
                 message: '❌ Secret key required.',
-                hint: 'Send X-Setup-Secret header (preferred) OR ?secret= query param.'
+                hint: 'Send the X-Setup-Secret header or secret in the POST request body.'
             });
         }
 
@@ -439,7 +439,7 @@ const resetAdminHandler = async (req, res) => {
             return res.status(403).json({
                 success: false,
                 message: '❌ Secret key required.',
-                hint: 'Send X-Setup-Secret header (preferred) OR ?secret= query param.'
+                hint: 'Send the X-Setup-Secret header or secret in the POST request body.'
             });
         }
 
