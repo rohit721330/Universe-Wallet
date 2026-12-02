@@ -56,6 +56,57 @@ const ADMIN_TG_ID = process.env.ADMIN_TG_ID;
 const JWT_SECRET = process.env.JWT_SECRET;
 const EMAIL_USER = process.env.EMAIL_USER;
 const EMAIL_PASS = process.env.EMAIL_PASS;
+const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || process.env.CLOUDFLARE_TURNSTILE_SITE_KEY;
+const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
+
+async function verifyTurnstileToken(token, expectedAction, req) {
+    if (!TURNSTILE_SECRET_KEY) {
+        throw new Error('Verification is temporarily unavailable. Please contact support.');
+    }
+    if (!token || typeof token !== 'string') {
+        throw new Error('Please complete the security verification.');
+    }
+
+    const params = new URLSearchParams();
+    params.append('secret', TURNSTILE_SECRET_KEY);
+    params.append('response', token);
+    if (req.ip) params.append('remoteip', req.ip);
+
+    const response = await axios.post(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        params.toString(),
+        { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 10000 }
+    );
+    const result = response.data || {};
+    if (!result.success || result.action !== expectedAction || (result.hostname && result.hostname !== req.hostname)) {
+        throw new Error('Security verification failed. Please try again.');
+    }
+    return true;
+}
+
+router.get('/turnstile-config', (req, res) => {
+    if (!TURNSTILE_SITE_KEY) {
+        return res.status(503).json({ success: false, message: 'Security verification is not configured.' });
+    }
+    return res.json({ success: true, siteKey: TURNSTILE_SITE_KEY });
+});
+
+router.post('/verify-turnstile', async (req, res) => {
+    try {
+        await verifyTurnstileToken(req.body && req.body.token, 'register', req);
+        const proof = jwt.sign(
+            { purpose: 'register_turnstile', hostname: req.hostname },
+            TURNSTILE_SECRET_KEY,
+            { expiresIn: '30m' }
+        );
+        return res.json({ success: true, proof: proof });
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: error.message || 'Security verification failed. Please try again.'
+        });
+    }
+});
 
 if (!BOT_TOKEN) console.error('❌ Bot Token Is Not Set In Environment Variables.');
 if (!ADMIN_TG_ID) console.error('❌ Admin TG Id Is Not Set In Environment Variables.');
@@ -444,7 +495,13 @@ async function applyReferralIfProvided(newUser, referralCode) {
 // =========================================================
 router.post('/login', loginLimiter, async (req, res) => {
     try {
-        const { mobile, password } = req.body;
+        const { mobile, password, turnstileToken } = req.body;
+
+        try {
+            await verifyTurnstileToken(turnstileToken, 'login', req);
+        } catch (verificationError) {
+            return res.status(400).json({ success: false, message: verificationError.message });
+        }
 
         if (!mobile || !password) {
             return res.status(200).json({ success: false, message: 'Mobile & Password Required' });
@@ -711,7 +768,20 @@ router.post('/verify-telegram-otp', async (req, res) => {
 // =========================================================
 router.post('/register', async (req, res) => {
     try {
-        const { name, mobile, email, password, telegramId, tg_id, otp, referralCode } = req.body;
+        const { name, mobile, email, password, telegramId, tg_id, otp, referralCode, turnstileProof } = req.body;
+
+        try {
+            const proofPayload = jwt.verify(turnstileProof || '', TURNSTILE_SECRET_KEY);
+            if (proofPayload.purpose !== 'register_turnstile' || proofPayload.hostname !== req.hostname) {
+                throw new Error('Invalid verification proof.');
+            }
+        } catch (verificationError) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please complete the registration security verification again.'
+            });
+        }
+
         const dateTime = getCurrentDateTime();
         const tgId = telegramId || tg_id;
 
