@@ -647,6 +647,72 @@ body::after {
     body { animation: none !important; }
 }
 
+
+/* ===== Universe Wallet reference dashboard skin (Admin page only) ===== */
+:root{--uw-bg:#020b20;--uw-panel:#071735;--uw-line:#123b91;--uw-blue:#087cff;--uw-cyan:#00d9ff;--uw-text:#f4f7ff;--uw-muted:#a8bce8}
+html,body{min-height:100%;background:radial-gradient(ellipse at 70% 15%,#071b4c 0,transparent 45%),var(--uw-bg)!important;color:var(--uw-text)!important;font-family:Inter,Arial,sans-serif!important}
+body{background-attachment:fixed!important}
+.sidebar{width:272px!important;background:linear-gradient(180deg,#04112d,#03102a 75%,#06245c)!important;border-right:1px solid #12418d!important;padding:20px 13px!important;box-shadow:none!important}
+.sidebar-header{justify-content:center!important;border-bottom:1px solid #173c80!important;padding:9px 8px 25px!important;min-height:84px}
+.sidebar-logo{font-size:20px!important;font-weight:800!important;color:#f4f7ff!important}
+.sidebar-logo i{color:#8deaff!important;font-size:25px!important;margin-right:8px}
+.sidebar-close{color:#d5e5ff!important}
+.sidebar-user{background:transparent!important;border:0!important;border-bottom:1px solid #173c80!important;border-radius:0!important;padding:18px 8px!important;margin:0 0 4px!important}
+.user-avatar{background:linear-gradient(135deg,#087cff,#4e55ff)!important;box-shadow:0 0 18px #087cff66!important;color:#fff!important}
+.user-name{color:#f4f7ff!important}.user-role{color:#b9c9ec!important}
+.menu-label{color:#b7caf2!important;font-size:12px!important;font-weight:700!important;margin:20px 12px 10px!important}
+.menu-item{color:#e1eaff!important;border-radius:12px!important;padding:13px 15px!important;margin:4px 0!important;font-weight:600!important;font-size:15px!important;transition:.2s!important}
+.menu-item i{color:#c0d2fa!important;width:22px!important;font-size:19px!important}
+.menu-item:hover{background:#0b2b65!important}
+.menu-item.active{background:linear-gradient(110deg,#087cff,#0058d5)!important;box-shadow:0 0 18px #008cff88,inset 0 0 0 1px #39c9ff!important;color:#fff!important}
+.menu-item.active i{color:#fff!important}
+.menu-item.logout{background:linear-gradient(100deg,#ed1741,#b90031)!important;border:1px solid #ff365e!important;box-shadow:0 0 18px #ff174455!important;justify-content:center!important}
+.header{height:82px!important;border-bottom:1px solid #153c83!important;background:#03112cdd!important;padding:0 28px!important;backdrop-filter:blur(14px)!important;box-shadow:none!important}
+.header-logo{font-size:32px!important;font-weight:800!important;letter-spacing:-1px!important;color:#f4f7ff!important}
+.header-logo span{color:#8deaff!important}
+.menu-btn{color:#d5e5ff!important;font-size:27px!important}
+.admin-badge{background:#075be0!important;border:0!important;border-radius:13px!important;padding:10px 15px!important;color:white!important;font-weight:800!important}
+.admin-avatar{width:54px!important;height:54px!important;border-radius:50%!important;background:#164bff!important;color:white!important;font-size:24px!important;box-shadow:none!important}
+.container{max-width:1700px!important;padding:17px 24px 28px!important;margin:0 auto!important}
+.section{color:var(--uw-text)!important}
+#section-dashboard .page-title,#section-dashboard>.page-subtitle{display:none!important}
+.uw-welcome{min-height:158px;border:1px solid #1d67ff;border-radius:15px;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;background:radial-gradient(circle at 72% 30%,#0a61ff88,transparent 35%),linear-gradient(115deg,#091a74,#0636a7 55%,#071c4b);box-shadow:0 0 24px #004cff35;margin-bottom:16px}
+.uw-welcome:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 85px,#4d9bff15 86px 88px);pointer-events:none}
+.uw-welcome h2{font-size:40px;margin:0 0 12px;position:relative;color:#fff;font-weight:800}
+.uw-welcome p{font-size:21px;margin:0;color:#d4e2ff;position:relative}
+.uw-welcome-art{font-size:105px;color:#ffc328;text-shadow:0 0 28px #ff9d00;filter:drop-shadow(0 0 15px #ffb000);padding-right:40px}
+.uw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+.uw-stat{height:130px;border:1px solid var(--c);border-radius:14px;background:linear-gradient(115deg,var(--shade),#07183b 80%);display:flex;align-items:flex-start;gap:20px;padding:19px 18px;position:relative;overflow:hidden;box-shadow:inset 0 0 24px #ffffff08}
+.uw-stat:after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:40px;border-top:2px solid var(--c);border-radius:50%;transform:rotate(-7deg);filter:drop-shadow(0 0 5px var(--c));opacity:.85}
+.uw-stat-icon{font-size:40px;color:var(--c);filter:drop-shadow(0 0 8px var(--c));width:60px;text-align:center;padding-top:2px}
+.uw-stat-label{font-size:16px;font-weight:600;white-space:nowrap;color:#f4f7ff}
+.uw-stat-value{font-size:29px;font-weight:800;margin-top:5px;white-space:nowrap;color:#fff}
+.uw-stat.blue{--c:#00aaff;--shade:#082f7d}.uw-stat.green{--c:#00e676;--shade:#004a38}.uw-stat.orange{--c:#ffb000;--shade:#5b2700}.uw-stat.purple{--c:#b34dff;--shade:#321078}.uw-stat.red{--c:#ff3657;--shade:#5b0d28}.uw-stat.teal{--c:#00e5e5;--shade:#00434d}
+.uw-panel{border:1px solid #174aa7;border-radius:15px;background:linear-gradient(110deg,#0a1b50,#071735);margin-top:16px;overflow:hidden;box-shadow:0 8px 24px #0003}
+.uw-panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid #163d83}
+.uw-panel-title{font-size:21px;font-weight:800;display:flex;align-items:center;gap:13px;color:#f4f7ff}
+.uw-panel-title i{color:#00caff;font-size:29px}
+.uw-referral .uw-panel-title i{color:#a95cff}
+.uw-panel-sub{color:#d0ddfa;font-size:14px;margin:2px 0 0 43px}
+.uw-view{border:0;border-radius:22px;background:#075be8;color:white;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer}
+.uw-ref-grid{display:grid;grid-template-columns:repeat(4,1fr);padding:15px 18px}
+.uw-ref-item{display:flex;align-items:center;gap:20px;padding:0 28px;border-right:1px solid #1c4b9c}
+.uw-ref-item:last-child{border:0}.uw-ref-item i{font-size:35px;color:#b34dff}
+.uw-ref-item:nth-child(2) i{color:#53ed58}.uw-ref-item:nth-child(3) i{color:#ffb900}.uw-ref-item:nth-child(4) i{color:#b45aff}
+.uw-ref-item span{display:block;font-size:14px;color:#e3ebff}.uw-ref-item strong{display:block;font-size:22px;margin-top:4px;color:#fff}
+.uw-table-wrap{overflow:auto}
+.uw-table-wrap table{border-collapse:collapse;width:100%;min-width:760px}
+.uw-table-wrap th,.uw-table-wrap td{text-align:left;padding:9px 14px;border-bottom:1px solid #16366e;font-size:14px;white-space:nowrap;color:#f0f4ff}
+.uw-table-wrap th{background:#0d2250;color:#e2ebff;font-weight:700}
+.uw-table-wrap tr:last-child td{border-bottom:0}.uw-table-wrap tr[data-tx-id]{cursor:pointer}.uw-table-wrap tr[data-tx-id]:hover{background:#0d2b61}
+.uw-kind{display:inline-flex;align-items:center;gap:10px}.uw-kind i{font-size:20px}.uw-down{color:#00e69a}.uw-up{color:#b34dff}.uw-gift{color:#ffc400}
+.uw-pill{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:800;color:white}
+.uw-pill.success,.uw-pill.completed,.uw-pill.approved{background:#00b96b}.uw-pill.pending{background:#e58b00}.uw-pill.processing{background:#075be8}.uw-pill.failed,.uw-pill.rejected{background:#d71942}
+#section-dashboard .empty-state,#section-dashboard .loading-state{color:#d0ddfa!important;padding:24px!important}
+#section-dashboard .empty-state i{color:#8deaff!important}
+@media(max-width:1100px){.container{padding:17px 18px 26px!important}.uw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.uw-welcome h2{font-size:32px}.uw-ref-item{padding:0 12px;gap:12px}}
+@media(max-width:720px){.sidebar{left:-290px!important;width:270px!important;top:0!important;height:100vh!important;z-index:1001!important;transition:left .25s!important}.sidebar.open{left:0!important}.header{height:68px!important;padding:0 14px!important}.header-logo{font-size:21px!important}.header-right{gap:10px!important}.admin-badge{font-size:10px!important;padding:7px 9px!important}.admin-avatar{width:40px!important;height:40px!important;font-size:19px!important}.container{padding:12px!important}.uw-welcome{min-height:130px;padding:20px}.uw-welcome h2{font-size:25px}.uw-welcome p{font-size:14px}.uw-welcome-art{font-size:65px;padding:0}.uw-stats{gap:9px}.uw-stat{height:112px;padding:13px 10px;gap:8px}.uw-stat-icon{font-size:28px;width:35px}.uw-stat-label{font-size:11px;white-space:normal}.uw-stat-value{font-size:19px}.uw-panel-head{padding:12px}.uw-panel-title{font-size:15px}.uw-panel-title i{font-size:22px}.uw-panel-sub{font-size:11px;margin-left:33px}.uw-view{font-size:11px;padding:8px 10px}.uw-ref-grid{grid-template-columns:repeat(2,1fr);gap:14px;padding:14px}.uw-ref-item{border:0;padding:0;gap:10px}.uw-ref-item i{font-size:26px}.uw-ref-item strong{font-size:17px}.uw-ref-item span{font-size:11px}.uw-table-wrap th,.uw-table-wrap td{font-size:12px;padding:9px}}
+
 </style>
 </head>
 <body>
@@ -751,31 +817,33 @@ body::after {
 
     <!-- DASHBOARD -->
     <div class="section active" id="section-dashboard">
-        <div class="page-title">Welcome, <span id="dashAdminName">Admin</span></div>
-        <div class="page-subtitle">Overview of your wallet system</div>
-        <div class="stats-grid">
-            <div class="stat-card"><div class="stat-number total" id="dTotalUsers">0</div><div class="stat-label">Total Users</div></div>
-            <div class="stat-card"><div class="stat-number completed" id="dVolume">₹0</div><div class="stat-label">Total Volume</div></div>
-            <div class="stat-card"><div class="stat-number pending" id="dPendingDeposits">0</div><div class="stat-label">Awaiting Approval</div></div>
-            <div class="stat-card"><div class="stat-number completed" id="dApprovedDeposits">0</div><div class="stat-label">Approved Deposits</div></div>
-            <div class="stat-card"><div class="stat-number pending" id="dPendingWithdrawals">0</div><div class="stat-label">Pending Withdrawals</div></div>
-            <div class="stat-card"><div class="stat-number total" id="dTotalWithdrawn">₹0</div><div class="stat-label">Total Withdrawn</div></div>
-            <div class="stat-card"><div class="stat-number purple" id="dTotalLifafas">0</div><div class="stat-label">Total Lifafas</div></div>
-            <div class="stat-card"><div class="stat-number danger" id="dTotalGifts">0</div><div class="stat-label">Total Gifts</div></div>
-        </div>
-
-        <div class="page-subtitle" style="margin-top:16px;margin-bottom:8px;"><i class="fas fa-gift" style="color:var(--accent);"></i> Referral Overview</div>
-        <div class="stats-grid cols-4">
-            <div class="stat-card"><div class="stat-number total" id="dTotalRefs">0</div><div class="stat-label">Total</div></div>
-            <div class="stat-card"><div class="stat-number completed" id="dCompletedRefs">0</div><div class="stat-label">Completed</div></div>
-            <div class="stat-card"><div class="stat-number pending" id="dPendingRefs">0</div><div class="stat-label">Pending</div></div>
-            <div class="stat-card"><div class="stat-number purple" id="dPaidRefs">₹0</div><div class="stat-label">Bonus Paid</div></div>
-        </div>
-
-        <div class="card">
-            <div class="card-title"><i class="fas fa-bolt"></i> Recent Transactions</div>
-            <div id="dashRecentTx"><div class="loading-state"><i class="fas fa-spinner"></i><p>Loading...</p></div></div>
-        </div>
+        <section class="uw-welcome">
+            <div><h2>Welcome, <span id="dashAdminName">Admin</span> 👋</h2><p>Overview of your wallet system</p></div>
+            <div class="uw-welcome-art"><i class="fas fa-shield-halved"></i></div>
+        </section>
+        <section class="uw-stats">
+            <article class="uw-stat blue"><div class="uw-stat-icon"><i class="fas fa-users"></i></div><div><div class="uw-stat-label">Total Users</div><div class="uw-stat-value" id="dTotalUsers">0</div></div></article>
+            <article class="uw-stat green"><div class="uw-stat-icon"><i class="fas fa-sack-dollar"></i></div><div><div class="uw-stat-label">Total Volume</div><div class="uw-stat-value" id="dVolume">₹0</div></div></article>
+            <article class="uw-stat orange"><div class="uw-stat-icon"><i class="fas fa-clock"></i></div><div><div class="uw-stat-label">Awaiting Approval</div><div class="uw-stat-value" id="dPendingDeposits">0</div></div></article>
+            <article class="uw-stat purple"><div class="uw-stat-icon"><i class="fas fa-circle-check"></i></div><div><div class="uw-stat-label">Approved Deposits</div><div class="uw-stat-value" id="dApprovedDeposits">0</div></div></article>
+            <article class="uw-stat red"><div class="uw-stat-icon"><i class="fas fa-wallet"></i></div><div><div class="uw-stat-label">Pending Withdrawals</div><div class="uw-stat-value" id="dPendingWithdrawals">0</div></div></article>
+            <article class="uw-stat teal"><div class="uw-stat-icon"><i class="fas fa-money-bill-transfer"></i></div><div><div class="uw-stat-label">Total Withdrawn</div><div class="uw-stat-value" id="dTotalWithdrawn">₹0</div></div></article>
+            <article class="uw-stat purple"><div class="uw-stat-icon"><i class="fas fa-gift"></i></div><div><div class="uw-stat-label">Total Lifafas</div><div class="uw-stat-value" id="dTotalLifafas">0</div></div></article>
+            <article class="uw-stat green"><div class="uw-stat-icon"><i class="fas fa-gift"></i></div><div><div class="uw-stat-label">Total Gifts</div><div class="uw-stat-value" id="dTotalGifts">0</div></div></article>
+        </section>
+        <section class="uw-panel uw-referral">
+            <div class="uw-panel-head"><div><div class="uw-panel-title"><i class="fas fa-people-group"></i>Referral Overview</div><div class="uw-panel-sub">Referral statistics at a glance</div></div><button class="uw-view" onclick="showSection('referrals')">View Details →</button></div>
+            <div class="uw-ref-grid">
+                <div class="uw-ref-item"><i class="fas fa-users"></i><div><span>Total</span><strong id="dTotalRefs">0</strong></div></div>
+                <div class="uw-ref-item"><i class="fas fa-circle-check"></i><div><span>Completed</span><strong id="dCompletedRefs">0</strong></div></div>
+                <div class="uw-ref-item"><i class="fas fa-clock"></i><div><span>Pending</span><strong id="dPendingRefs">0</strong></div></div>
+                <div class="uw-ref-item"><i class="fas fa-gift"></i><div><span>Bonus Paid</span><strong id="dPaidRefs">₹0</strong></div></div>
+            </div>
+        </section>
+        <section class="uw-panel uw-transactions">
+            <div class="uw-panel-head"><div class="uw-panel-title"><i class="fas fa-arrows-rotate"></i>Recent Transactions</div><button class="uw-view" onclick="showSection('transactions')">View All →</button></div>
+            <div class="uw-table-wrap" id="dashRecentTx"><div class="loading-state"><i class="fas fa-spinner"></i><p>Loading...</p></div></div>
+        </section>
     </div>
 
     <!-- DEPOSITS -->
@@ -1880,23 +1948,23 @@ function renderRecentTx(txs) {
         container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No recent transactions</p></div>';
         return;
     }
-    var html = '';
+    var html = '<table><thead><tr><th>ID</th><th>User</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>';
     txs.forEach(function(tx) {
         var isNeg = ['withdrawal', 'admin_deduct', 'transfer'].indexOf(tx.type) > -1;
-        var time = new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        var time = new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         var uName = (tx.user_id && tx.user_id.fullName) || (tx.sender_id && tx.sender_id.fullName) || 'N/A';
-        html += '<div class="list-item clickable" onclick="viewTransactionDetails(\'' + tx._id + '\')">' +
-            '<div class="list-header">' +
-                '<div><div class="list-user">' + uName + '</div>' +
-                '<div class="list-details"><span><i class="fas fa-clock"></i> ' + time + '</span><span><i class="fas fa-tag"></i> ' + (tx.type || 'N/A') + '</span></div></div>' +
-                '<div class="list-right"><div class="list-amount" style="color:' + (isNeg ? 'var(--danger)' : 'var(--success)') + ';">' + (isNeg ? '-' : '+') + '₹' + (tx.amount || 0).toFixed(2) + '</div>' +
-                '<span class="status-badge ' + (tx.status || 'pending') + '">' + (tx.status || 'pending') + '</span></div>' +
-            '</div>' +
-        '</div>';
+        var type = tx.type || 'N/A';
+        var typeIcon = isNeg ? 'fa-upload uw-up' : (type.toLowerCase().indexOf('gift') > -1 || type.toLowerCase().indexOf('lifafa') > -1 ? 'fa-gift uw-gift' : 'fa-download uw-down');
+        var status = tx.status || 'pending';
+        var amount = Number(tx.amount || 0);
+        html += '<tr data-tx-id="' + tx._id + '" onclick="viewTransactionDetails(\\'' + tx._id + '\\')">' +
+            '<td>' + (tx.transactionId || tx._id || '—') + '</td><td>' + uName + '</td>' +
+            '<td><span class="uw-kind"><i class="fas ' + typeIcon + '"></i>' + type + '</span></td>' +
+            '<td><b>' + (isNeg ? '-' : '+') + '₹' + amount.toFixed(2) + '</b></td>' +
+            '<td><span class="uw-pill ' + status.toLowerCase() + '">' + status + '</span></td><td>' + time + '</td></tr>';
     });
-    container.innerHTML = html;
+    container.innerHTML = html + '</tbody></table>';
 }
-
 // ============================================
 // DEPOSITS
 // ============================================
