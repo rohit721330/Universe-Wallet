@@ -119,9 +119,19 @@
     {
       "src": "/setup-admin",
       "dest": "/server.js",
-      "methods": ["GET", "OPTIONS"],
+      "methods": ["POST", "OPTIONS"],
       "headers": {
         "Access-Control-Allow-Origin": "*"
+      }
+    },
+    {
+      "src": "/reset-admin",
+      "dest": "/server.js",
+      "methods": ["POST", "OPTIONS"],
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, X-Setup-Secret"
       }
     },
     {
