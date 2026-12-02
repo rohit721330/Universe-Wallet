@@ -24,7 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 //   CLOUDFLARE_TURNSTILE_SITE_KEY
 //   CLOUDFLARE_TURNSTILE_SECRET_KEY
 // =========================================================
-const TURNSTILE_SITE_KEY = process.env.CLOUDFLARE_TURNSTILE_SITE_KEY;
+const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || process.env.CLOUDFLARE_TURNSTILE_SITE_KEY;
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
 const TURNSTILE_COOKIE_NAME = '__Host-cf_verified';
 const TURNSTILE_SESSION_MS = 4 * 60 * 60 * 1000;
