@@ -827,6 +827,297 @@ button[class*="btn-"]:active:not(:disabled) {
   }
 }
 
+
+
+/* ==========================================
+   CONSISTENT PREMIUM DESIGN FOR ALL ADMIN SECTIONS
+   Visual-only CSS. Existing IDs, forms, handlers and APIs are preserved.
+   ========================================== */
+#section-deposits, #section-withdrawals, #section-users, #section-user-details,
+#section-gift, #section-lifafa, #section-invoices, #section-transactions,
+#section-referrals, #section-profile, #section-admins {
+  color: #eaf1ff;
+}
+#section-deposits .page-title, #section-withdrawals .page-title,
+#section-users .page-title, #section-user-details .page-title,
+#section-gift .page-title, #section-lifafa .page-title,
+#section-invoices .page-title, #section-transactions .page-title,
+#section-referrals .page-title, #section-profile .page-title,
+#section-admins .page-title {
+  position: relative;
+  padding: 19px 20px 7px;
+  margin: 0 -1px 0;
+  border-radius: 18px 18px 0 0;
+  color: #fff;
+  font-size: 23px;
+  letter-spacing: -.55px;
+  background: linear-gradient(115deg,#101e46 0%,#153b78 58%,#145b91 100%);
+  box-shadow: 0 10px 28px rgba(7,25,66,.20);
+  overflow: hidden;
+}
+#section-deposits .page-title::after, #section-withdrawals .page-title::after,
+#section-users .page-title::after, #section-user-details .page-title::after,
+#section-gift .page-title::after, #section-lifafa .page-title::after,
+#section-invoices .page-title::after, #section-transactions .page-title::after,
+#section-referrals .page-title::after, #section-profile .page-title::after,
+#section-admins .page-title::after {
+  content:"";
+  position:absolute; width:150px; height:150px; right:-38px; top:-92px;
+  border-radius:50%; border:1px solid rgba(130,220,255,.28);
+  box-shadow:0 0 0 18px rgba(130,220,255,.045),0 0 0 38px rgba(130,220,255,.035);
+  pointer-events:none;
+}
+#section-deposits .page-subtitle, #section-withdrawals .page-subtitle,
+#section-users .page-subtitle, #section-user-details .page-subtitle,
+#section-gift .page-subtitle, #section-lifafa .page-subtitle,
+#section-invoices .page-subtitle, #section-transactions .page-subtitle,
+#section-referrals .page-subtitle, #section-profile .page-subtitle,
+#section-admins .page-subtitle {
+  margin:0 -1px 16px;
+  padding: 4px 20px 17px;
+  color:#b8c9e8;
+  font-size:12px;
+  font-weight:600;
+  border-radius:0 0 16px 16px;
+  background:linear-gradient(115deg,#101e46 0%,#153b78 58%,#145b91 100%);
+  box-shadow:0 12px 24px rgba(7,25,66,.12);
+}
+#section-deposits .card, #section-withdrawals .card,
+#section-users .card, #section-user-details .card,
+#section-gift .card, #section-lifafa .card,
+#section-invoices .card, #section-transactions .card,
+#section-referrals .card, #section-profile .card,
+#section-admins .card,
+#section-deposits .list-item, #section-withdrawals .list-item,
+#section-users .list-item, #section-user-details .list-item,
+#section-gift .list-item, #section-lifafa .list-item,
+#section-invoices .list-item, #section-transactions .list-item,
+#section-referrals .list-item, #section-profile .list-item,
+#section-admins .list-item,
+#section-deposits .admin-item, #section-withdrawals .admin-item,
+#section-users .admin-item, #section-user-details .admin-item,
+#section-gift .admin-item, #section-lifafa .admin-item,
+#section-invoices .admin-item, #section-transactions .admin-item,
+#section-referrals .admin-item, #section-profile .admin-item,
+#section-admins .admin-item {
+  color:#eaf1ff;
+  background:linear-gradient(145deg,#101d3e 0%,#132b55 55%,#102448 100%);
+  border:1px solid rgba(113,157,225,.25);
+  border-radius:17px;
+  box-shadow:0 9px 24px rgba(8,24,58,.16),inset 0 1px 0 rgba(255,255,255,.035);
+  transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+#section-deposits .card:hover, #section-withdrawals .card:hover,
+#section-users .card:hover, #section-user-details .card:hover,
+#section-gift .card:hover, #section-lifafa .card:hover,
+#section-invoices .card:hover, #section-transactions .card:hover,
+#section-referrals .card:hover, #section-profile .card:hover,
+#section-admins .card:hover {
+  transform:translateY(-3px);
+  border-color:rgba(73,190,255,.55);
+  box-shadow:0 15px 32px rgba(4,20,52,.25),0 0 0 1px rgba(73,190,255,.08);
+}
+#section-deposits .card-title, #section-withdrawals .card-title,
+#section-users .card-title, #section-user-details .card-title,
+#section-gift .card-title, #section-lifafa .card-title,
+#section-invoices .card-title, #section-transactions .card-title,
+#section-referrals .card-title, #section-profile .card-title,
+#section-admins .card-title {
+  color:#f4f8ff;
+  border-bottom-color:rgba(137,174,230,.18);
+}
+#section-deposits .card-title i, #section-withdrawals .card-title i,
+#section-users .card-title i, #section-user-details .card-title i,
+#section-gift .card-title i, #section-lifafa .card-title i,
+#section-invoices .card-title i, #section-transactions .card-title i,
+#section-referrals .card-title i, #section-profile .card-title i,
+#section-admins .card-title i { color:#61d7ff; }
+#section-deposits .form-group label, #section-withdrawals .form-group label,
+#section-users .form-group label, #section-user-details .form-group label,
+#section-gift .form-group label, #section-lifafa .form-group label,
+#section-invoices .form-group label, #section-transactions .form-group label,
+#section-referrals .form-group label, #section-profile .form-group label,
+#section-admins .form-group label { color:#b9c9e5; }
+#section-deposits .form-group input, #section-deposits .form-group select,
+#section-deposits .form-group textarea, #section-withdrawals .form-group input,
+#section-withdrawals .form-group select, #section-withdrawals .form-group textarea,
+#section-users .form-group input, #section-users .form-group select,
+#section-users .form-group textarea, #section-user-details .form-group input,
+#section-user-details .form-group select, #section-user-details .form-group textarea,
+#section-gift .form-group input, #section-gift .form-group select,
+#section-gift .form-group textarea, #section-lifafa .form-group input,
+#section-lifafa .form-group select, #section-lifafa .form-group textarea,
+#section-invoices .form-group input, #section-invoices .form-group select,
+#section-invoices .form-group textarea, #section-transactions .form-group input,
+#section-transactions .form-group select, #section-transactions .form-group textarea,
+#section-referrals .form-group input, #section-referrals .form-group select,
+#section-referrals .form-group textarea, #section-profile .form-group input,
+#section-profile .form-group select, #section-profile .form-group textarea,
+#section-admins .form-group input, #section-admins .form-group select,
+#section-admins .form-group textarea {
+  color:#f4f8ff;
+  background:#0b1936;
+  border:1px solid #294875;
+  border-radius:11px;
+}
+#section-deposits .form-group input::placeholder, #section-withdrawals .form-group input::placeholder,
+#section-users .form-group input::placeholder, #section-user-details .form-group input::placeholder,
+#section-gift .form-group input::placeholder, #section-lifafa .form-group input::placeholder,
+#section-invoices .form-group input::placeholder, #section-transactions .form-group input::placeholder,
+#section-referrals .form-group input::placeholder, #section-profile .form-group input::placeholder,
+#section-admins .form-group input::placeholder { color:#8298bd; }
+#section-deposits .info-label, #section-withdrawals .info-label,
+#section-users .info-label, #section-user-details .info-label,
+#section-gift .info-label, #section-lifafa .info-label,
+#section-invoices .info-label, #section-transactions .info-label,
+#section-referrals .info-label, #section-profile .info-label,
+#section-admins .info-label { color:#9fb3d4; }
+#section-deposits .info-value, #section-withdrawals .info-value,
+#section-users .info-value, #section-user-details .info-value,
+#section-gift .info-value, #section-lifafa .info-value,
+#section-invoices .info-value, #section-transactions .info-value,
+#section-referrals .info-value, #section-profile .info-value,
+#section-admins .info-value { color:#f3f7ff; }
+#section-deposits .info-row, #section-withdrawals .info-row,
+#section-users .info-row, #section-user-details .info-row,
+#section-gift .info-row, #section-lifafa .info-row,
+#section-invoices .info-row, #section-transactions .info-row,
+#section-referrals .info-row, #section-profile .info-row,
+#section-admins .info-row { border-bottom-color:rgba(137,174,230,.17); }
+#section-deposits .list-item:hover, #section-withdrawals .list-item:hover,
+#section-users .list-item:hover, #section-user-details .list-item:hover,
+#section-gift .list-item:hover, #section-lifafa .list-item:hover,
+#section-invoices .list-item:hover, #section-transactions .list-item:hover,
+#section-referrals .list-item:hover, #section-profile .list-item:hover,
+#section-admins .list-item:hover {
+  transform:translateY(-3px);
+  border-color:rgba(74,197,255,.58);
+  box-shadow:0 13px 30px rgba(4,20,52,.26),0 0 18px rgba(34,172,255,.08);
+}
+#section-deposits .list-user, #section-withdrawals .list-user,
+#section-users .list-user, #section-user-details .list-user,
+#section-gift .list-user, #section-lifafa .list-user,
+#section-invoices .list-user, #section-transactions .list-user,
+#section-referrals .list-user, #section-profile .list-user,
+#section-admins .list-user,
+#section-deposits .list-amount, #section-withdrawals .list-amount,
+#section-users .list-amount, #section-user-details .list-amount,
+#section-gift .list-amount, #section-lifafa .list-amount,
+#section-invoices .list-amount, #section-transactions .list-amount,
+#section-referrals .list-amount, #section-profile .list-amount,
+#section-admins .list-amount { color:#f3f8ff; }
+#section-deposits .list-details span, #section-withdrawals .list-details span,
+#section-users .list-details span, #section-user-details .list-details span,
+#section-gift .list-details span, #section-lifafa .list-details span,
+#section-invoices .list-details span, #section-transactions .list-details span,
+#section-referrals .list-details span, #section-profile .list-details span,
+#section-admins .list-details span { color:#a9bddc; }
+#section-deposits .list-actions, #section-withdrawals .list-actions,
+#section-users .list-actions, #section-user-details .list-actions,
+#section-gift .list-actions, #section-lifafa .list-actions,
+#section-invoices .list-actions, #section-transactions .list-actions,
+#section-referrals .list-actions, #section-profile .list-actions,
+#section-admins .list-actions { border-top-color:rgba(137,174,230,.18); }
+#section-deposits .card-title[style], #section-withdrawals .card-title[style],
+#section-referrals .card-title[style] { color:#f4f8ff!important; }
+#section-deposits .loading-state, #section-deposits .empty-state,
+#section-withdrawals .loading-state, #section-withdrawals .empty-state,
+#section-users .loading-state, #section-users .empty-state,
+#section-user-details .loading-state, #section-user-details .empty-state,
+#section-gift .loading-state, #section-gift .empty-state,
+#section-lifafa .loading-state, #section-lifafa .empty-state,
+#section-invoices .loading-state, #section-invoices .empty-state,
+#section-transactions .loading-state, #section-transactions .empty-state,
+#section-referrals .loading-state, #section-referrals .empty-state,
+#section-profile .loading-state, #section-profile .empty-state,
+#section-admins .loading-state, #section-admins .empty-state { color:#b8c9e8; }
+#section-deposits .loading-state i, #section-withdrawals .loading-state i,
+#section-users .loading-state i, #section-user-details .loading-state i,
+#section-gift .loading-state i, #section-lifafa .loading-state i,
+#section-invoices .loading-state i, #section-transactions .loading-state i,
+#section-referrals .loading-state i, #section-profile .loading-state i,
+#section-admins .loading-state i { color:#62d7ff; }
+#section-deposits .admin-item, #section-admins .admin-item { border-radius:16px; }
+#section-deposits .admin-name, #section-admins .admin-name { color:#f3f7ff; }
+#section-deposits .admin-meta, #section-admins .admin-meta { color:#a9bddc; }
+
+/* Persistent animated sheen on every actionable admin button */
+@keyframes uwButtonLiveSheen {
+  0% { transform:translateX(-170%) skewX(-22deg); opacity:0; }
+  12% { opacity:.55; }
+  34% { opacity:.18; }
+  52%,100% { transform:translateX(260%) skewX(-22deg); opacity:0; }
+}
+@keyframes uwButtonLivePulse {
+  0%,100% { box-shadow:0 5px 16px rgba(40,105,210,.16),inset 0 1px 0 rgba(255,255,255,.12); }
+  50% { box-shadow:0 8px 25px rgba(0,190,255,.30),0 0 0 2px rgba(72,190,255,.08),inset 0 1px 0 rgba(255,255,255,.2); }
+}
+#section-dashboard button:not(:disabled),
+#section-deposits button:not(:disabled), #section-withdrawals button:not(:disabled),
+#section-users button:not(:disabled), #section-user-details button:not(:disabled),
+#section-gift button:not(:disabled), #section-lifafa button:not(:disabled),
+#section-invoices button:not(:disabled), #section-transactions button:not(:disabled),
+#section-referrals button:not(:disabled), #section-profile button:not(:disabled),
+#section-admins button:not(:disabled),
+.header button:not(:disabled), .sidebar button:not(:disabled) {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  animation:uwButtonLivePulse 3.2s ease-in-out infinite;
+  will-change:transform,box-shadow;
+}
+#section-dashboard button:not(:disabled)::after,
+#section-deposits button:not(:disabled)::after, #section-withdrawals button:not(:disabled)::after,
+#section-users button:not(:disabled)::after, #section-user-details button:not(:disabled)::after,
+#section-gift button:not(:disabled)::after, #section-lifafa button:not(:disabled)::after,
+#section-invoices button:not(:disabled)::after, #section-transactions button:not(:disabled)::after,
+#section-referrals button:not(:disabled)::after, #section-profile button:not(:disabled)::after,
+#section-admins button:not(:disabled)::after,
+.header button:not(:disabled)::after, .sidebar button:not(:disabled)::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  top:-55%; bottom:-55%; left:0; width:38%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:translateX(-170%) skewX(-22deg);
+  opacity:0;
+  animation:uwButtonLiveSheen 3.8s ease-in-out infinite;
+}
+#section-dashboard button:not(:disabled) > *,
+#section-deposits button:not(:disabled) > *, #section-withdrawals button:not(:disabled) > *,
+#section-users button:not(:disabled) > *, #section-user-details button:not(:disabled) > *,
+#section-gift button:not(:disabled) > *, #section-lifafa button:not(:disabled) > *,
+#section-invoices button:not(:disabled) > *, #section-transactions button:not(:disabled) > *,
+#section-referrals button:not(:disabled) > *, #section-profile button:not(:disabled) > *,
+#section-admins button:not(:disabled) > *,
+.header button:not(:disabled) > *, .sidebar button:not(:disabled) > * { position:relative; z-index:2; }
+#section-dashboard button:not(:disabled):hover,
+#section-deposits button:not(:disabled):hover, #section-withdrawals button:not(:disabled):hover,
+#section-users button:not(:disabled):hover, #section-user-details button:not(:disabled):hover,
+#section-gift button:not(:disabled):hover, #section-lifafa button:not(:disabled):hover,
+#section-invoices button:not(:disabled):hover, #section-transactions button:not(:disabled):hover,
+#section-referrals button:not(:disabled):hover, #section-profile button:not(:disabled):hover,
+#section-admins button:not(:disabled):hover { transform:translateY(-3px) scale(1.015); filter:brightness(1.1); }
+@media (prefers-reduced-motion:reduce) {
+  #section-dashboard button:not(:disabled),
+  #section-deposits button:not(:disabled), #section-withdrawals button:not(:disabled),
+  #section-users button:not(:disabled), #section-user-details button:not(:disabled),
+  #section-gift button:not(:disabled), #section-lifafa button:not(:disabled),
+  #section-invoices button:not(:disabled), #section-transactions button:not(:disabled),
+  #section-referrals button:not(:disabled), #section-profile button:not(:disabled),
+  #section-admins button:not(:disabled), .header button:not(:disabled),
+  .sidebar button:not(:disabled) { animation:none!important; }
+  #section-dashboard button:not(:disabled)::after,
+  #section-deposits button:not(:disabled)::after, #section-withdrawals button:not(:disabled)::after,
+  #section-users button:not(:disabled)::after, #section-user-details button:not(:disabled)::after,
+  #section-gift button:not(:disabled)::after, #section-lifafa button:not(:disabled)::after,
+  #section-invoices button:not(:disabled)::after, #section-transactions button:not(:disabled)::after,
+  #section-referrals button:not(:disabled)::after, #section-profile button:not(:disabled)::after,
+  #section-admins button:not(:disabled)::after, .header button:not(:disabled)::after,
+  .sidebar button:not(:disabled)::after { animation:none!important; }
+}
+
 </style>
 </head>
 <body>
