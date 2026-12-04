@@ -1413,6 +1413,228 @@ button:disabled { cursor:not-allowed; }
   }
 }
 
+
+
+/* =========================================================
+   DASHBOARD-LEVEL FULL COLOR THEME FOR EVERY OTHER SECTION
+   Rich blue/purple/cyan gradients with colorful component accents.
+   Scoped to non-dashboard sections; functionality is untouched.
+   ========================================================= */
+.section:not(#section-dashboard) {
+  --ui-blue:#2878ff;
+  --ui-cyan:#12c9e8;
+  --ui-violet:#8957ff;
+  --ui-pink:#ec4899;
+  --ui-green:#10c98a;
+  --ui-orange:#ff9b37;
+  --ui-gold:#f5c542;
+  color:#edf5ff!important;
+}
+.section:not(#section-dashboard) .page-title {
+  background:
+    radial-gradient(circle at 88% 12%,rgba(39,196,255,.32),transparent 25%),
+    radial-gradient(circle at 8% 100%,rgba(142,78,255,.35),transparent 35%),
+    linear-gradient(115deg,#071b58 0%,#123fa4 48%,#075b91 100%)!important;
+  border:1px solid rgba(73,174,255,.38);
+  box-shadow:0 12px 30px rgba(4,34,105,.3),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+.section:not(#section-dashboard) .page-subtitle {
+  background:linear-gradient(110deg,#0b286c,#124b87 55%,#12336c)!important;
+  color:#c8eaff!important;
+  border-left:1px solid rgba(63,194,255,.3);
+  border-right:1px solid rgba(63,194,255,.3);
+}
+.section:not(#section-dashboard) .card,
+.section:not(#section-dashboard) .list-item,
+.section:not(#section-dashboard) .admin-item,
+.section:not(#section-dashboard) .info-card,
+.section:not(#section-dashboard) .summary-card,
+.section:not(#section-dashboard) .panel-card,
+.section:not(#section-dashboard) .settings-card,
+.section:not(#section-dashboard) .user-tab-content {
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(28,119,255,.18),transparent 42%),
+    linear-gradient(145deg,#10275b 0%,#102f68 48%,#10234e 100%)!important;
+  border:1px solid rgba(81,158,255,.34)!important;
+  color:#eff6ff!important;
+  box-shadow:0 10px 28px rgba(2,22,69,.28),inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.section:not(#section-dashboard) .card:nth-of-type(4n+2),
+.section:not(#section-dashboard) .list-item:nth-of-type(4n+2) {
+  background:radial-gradient(ellipse at 100% 0%,rgba(168,85,247,.22),transparent 45%),linear-gradient(145deg,#241957,#25265f 55%,#172451)!important;
+  border-color:rgba(174,126,255,.42)!important;
+}
+.section:not(#section-dashboard) .card:nth-of-type(4n+3),
+.section:not(#section-dashboard) .list-item:nth-of-type(4n+3) {
+  background:radial-gradient(ellipse at 100% 0%,rgba(16,201,193,.2),transparent 45%),linear-gradient(145deg,#103b59,#124b68 55%,#102b4d)!important;
+  border-color:rgba(47,215,218,.4)!important;
+}
+.section:not(#section-dashboard) .card:nth-of-type(4n+4),
+.section:not(#section-dashboard) .list-item:nth-of-type(4n+4) {
+  background:radial-gradient(ellipse at 100% 0%,rgba(236,72,153,.2),transparent 45%),linear-gradient(145deg,#4b1c50,#45235e 55%,#251d4c)!important;
+  border-color:rgba(244,114,182,.38)!important;
+}
+.section:not(#section-dashboard) .card-title {
+  color:#fff!important;
+  border-bottom-color:rgba(140,190,255,.24)!important;
+}
+.section:not(#section-dashboard) .card-title i,
+.section:not(#section-dashboard) .page-title i {
+  color:#56e1ff!important;
+  filter:drop-shadow(0 0 7px rgba(49,207,255,.45));
+}
+.section:not(#section-dashboard) .form-group label,
+.section:not(#section-dashboard) label {
+  color:#c6d9ff!important;
+}
+.section:not(#section-dashboard) .form-group input,
+.section:not(#section-dashboard) .form-group select,
+.section:not(#section-dashboard) .form-group textarea,
+.section:not(#section-dashboard) input:not([type="checkbox"]):not([type="radio"]),
+.section:not(#section-dashboard) select,
+.section:not(#section-dashboard) textarea {
+  color:#f7fbff!important;
+  background:linear-gradient(135deg,#0a1b43,#102957)!important;
+  border:1px solid #3566a9!important;
+  box-shadow:inset 0 1px 5px rgba(0,0,0,.18);
+}
+.section:not(#section-dashboard) input::placeholder,
+.section:not(#section-dashboard) textarea::placeholder {
+  color:#91add8!important;
+}
+.section:not(#section-dashboard) input:focus,
+.section:not(#section-dashboard) select:focus,
+.section:not(#section-dashboard) textarea:focus {
+  border-color:#42d8ff!important;
+  box-shadow:0 0 0 3px rgba(48,190,255,.18),0 0 18px rgba(48,190,255,.13)!important;
+}
+.section:not(#section-dashboard) table {
+  color:#edf5ff!important;
+  background:linear-gradient(145deg,#0d2451,#102c5b)!important;
+  border-radius:13px;
+  overflow:hidden;
+}
+.section:not(#section-dashboard) thead th,
+.section:not(#section-dashboard) table th {
+  color:#eaf6ff!important;
+  background:linear-gradient(100deg,#17499b,#126c9b 55%,#244c9a)!important;
+  border-color:rgba(110,185,255,.28)!important;
+}
+.section:not(#section-dashboard) tbody td,
+.section:not(#section-dashboard) table td {
+  color:#dceaff!important;
+  border-color:rgba(119,165,229,.18)!important;
+}
+.section:not(#section-dashboard) tbody tr:nth-child(odd) {
+  background:rgba(40,110,215,.13)!important;
+}
+.section:not(#section-dashboard) tbody tr:nth-child(even) {
+  background:rgba(117,75,210,.12)!important;
+}
+.section:not(#section-dashboard) tbody tr:hover {
+  background:linear-gradient(90deg,rgba(28,135,255,.3),rgba(23,201,220,.2))!important;
+}
+.section:not(#section-dashboard) .stat-card,
+.section:not(#section-dashboard) .stats-grid > *,
+.section:not(#section-dashboard) [class*="stat-card"] {
+  color:#fff!important;
+  border:1px solid rgba(116,184,255,.38)!important;
+  background:linear-gradient(135deg,#123e91,#087aa1)!important;
+  box-shadow:0 10px 24px rgba(5,37,105,.25),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+.section:not(#section-dashboard) .stats-grid > :nth-child(4n+2) {
+  background:linear-gradient(135deg,#5425a4,#8a36b5)!important;
+  border-color:rgba(206,153,255,.48)!important;
+}
+.section:not(#section-dashboard) .stats-grid > :nth-child(4n+3) {
+  background:linear-gradient(135deg,#087b79,#0c9c9a)!important;
+  border-color:rgba(92,255,221,.42)!important;
+}
+.section:not(#section-dashboard) .stats-grid > :nth-child(4n+4) {
+  background:linear-gradient(135deg,#a64a19,#d47b20)!important;
+  border-color:rgba(255,204,112,.48)!important;
+}
+.section:not(#section-dashboard) .stat-number,
+.section:not(#section-dashboard) .stat-label {
+  color:#fff!important;
+}
+.section:not(#section-dashboard) .stat-label { opacity:.82; }
+.section:not(#section-dashboard) .btn,
+.section:not(#section-dashboard) button[class*="btn-"],
+.section:not(#section-dashboard) .action-btn,
+.section:not(#section-dashboard) .filter-btn {
+  border-color:rgba(124,190,255,.34);
+}
+.section:not(#section-dashboard) .btn-primary,
+.section:not(#section-dashboard) .btn-confirm,
+.section:not(#section-dashboard) .btn-view,
+.section:not(#section-dashboard) .btn-adjust {
+  background:linear-gradient(110deg,#1768ed,#08a6d5)!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(16,119,236,.28);
+}
+.section:not(#section-dashboard) .btn-success,
+.section:not(#section-dashboard) .btn-approve {
+  background:linear-gradient(110deg,#079b70,#13c98d)!important;
+  color:#fff!important;
+}
+.section:not(#section-dashboard) .btn-danger,
+.section:not(#section-dashboard) .btn-delete,
+.section:not(#section-dashboard) .btn-reject {
+  background:linear-gradient(110deg,#c92e58,#f05272)!important;
+  color:#fff!important;
+}
+.section:not(#section-dashboard) .btn-warning {
+  background:linear-gradient(110deg,#c66a13,#f5a524)!important;
+  color:#fff!important;
+}
+.section:not(#section-dashboard) .badge,
+.section:not(#section-dashboard) .pill,
+.section:not(#section-dashboard) .status-badge,
+.section:not(#section-dashboard) .uw-pill {
+  box-shadow:0 3px 12px rgba(0,0,0,.18);
+}
+.section:not(#section-dashboard) .empty-state,
+.section:not(#section-dashboard) .loading-state {
+  color:#c8ddff!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(27,133,255,.17),transparent 68%);
+  border-radius:15px;
+}
+.section:not(#section-dashboard) .empty-state i,
+.section:not(#section-dashboard) .loading-state i {
+  color:#54ddff!important;
+  filter:drop-shadow(0 0 9px rgba(63,205,255,.5));
+}
+.section:not(#section-dashboard) .info-row,
+.section:not(#section-dashboard) .ov-row {
+  border-bottom-color:rgba(129,179,246,.2)!important;
+}
+.section:not(#section-dashboard) .info-label,
+.section:not(#section-dashboard) .ov-row-label {
+  color:#9fc6ff!important;
+}
+.section:not(#section-dashboard) .info-value,
+.section:not(#section-dashboard) .ov-row strong {
+  color:#fff!important;
+}
+.section:not(#section-dashboard) .tab-btn.active,
+.section:not(#section-dashboard) .filter-btn.active {
+  color:#fff!important;
+  background:linear-gradient(110deg,#225ee8,#0a9cc8)!important;
+  border-color:rgba(94,216,255,.55)!important;
+  box-shadow:0 6px 20px rgba(24,129,236,.28)!important;
+}
+.section:not(#section-dashboard) .pagination button,
+.section:not(#section-dashboard) .page-btn {
+  color:#eaf5ff!important;
+  background:linear-gradient(135deg,#153d82,#155b87)!important;
+  border:1px solid rgba(102,185,255,.35)!important;
+}
+.section:not(#section-dashboard) hr,
+.section:not(#section-dashboard) .divider {
+  border-color:rgba(118,173,244,.2)!important;
+}
+
 </style>
 </head>
 <body>
