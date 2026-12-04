@@ -1118,9 +1118,111 @@ button[class*="btn-"]:active:not(:disabled) {
   .sidebar button:not(:disabled)::after { animation:none!important; }
 }
 
+
+/* ==========================================
+   RIPPLE LOADING SYSTEM — STARTUP + BACKGROUND DATA
+   ========================================== */
+@keyframes ripple {
+  0% { transform:scale(.28); opacity:1; }
+  100% { transform:scale(1.45); opacity:0; }
+}
+.ripple {
+  position:relative;
+  width:86px;
+  height:86px;
+  margin:0 auto 14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.ripple span {
+  position:absolute;
+  inset:8px;
+  border:4px solid #60a5fa;
+  border-radius:50%;
+  opacity:0;
+  animation:ripple 1.8s ease-out infinite;
+}
+.ripple span:nth-child(2) { animation-delay:.6s; }
+.ripple span:nth-child(3) { animation-delay:1.2s; }
+.uw-startup-loader {
+  position:fixed;
+  inset:0;
+  z-index:5000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  background:radial-gradient(ellipse at 50% 42%,rgba(24,75,145,.42),transparent 55%),#07142c;
+  opacity:1;
+  visibility:visible;
+  transition:opacity .35s ease,visibility .35s ease;
+}
+.uw-startup-loader.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+.uw-startup-loader-card {
+  width:min(360px,100%);
+  padding:30px 24px;
+  text-align:center;
+  border:1px solid rgba(96,165,250,.28);
+  border-radius:22px;
+  background:linear-gradient(145deg,rgba(17,38,77,.96),rgba(9,25,53,.96));
+  box-shadow:0 22px 70px rgba(0,0,0,.38),0 0 38px rgba(59,130,246,.12);
+}
+.uw-startup-loader-title { color:#f1f7ff; font-size:16px; font-weight:800; letter-spacing:.2px; }
+.uw-startup-loader-subtitle { margin-top:8px; color:#9fb8dc; font-size:12px; font-weight:600; }
+.loading-state {
+  position:relative;
+  min-height:142px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.loading-state > i { display:none!important; }
+.loading-state::before,
+.loading-state::after {
+  content:"";
+  display:block;
+  width:52px;
+  height:52px;
+  position:absolute;
+  top:25px;
+  left:calc(50% - 26px);
+  border:4px solid #60a5fa;
+  border-radius:50%;
+  opacity:0;
+  pointer-events:none;
+  animation:ripple 1.8s ease-out infinite;
+}
+.loading-state::after { animation-delay:.9s; }
+.loading-state p {
+  position:relative;
+  z-index:1;
+  margin-top:72px;
+  color:#c8dcfa!important;
+  font-weight:700;
+  letter-spacing:.25px;
+}
+@media(prefers-reduced-motion:reduce) {
+  .ripple span,.loading-state::before,.loading-state::after { animation:none!important; opacity:.35; transform:scale(1)!important; }
+  .uw-startup-loader { transition:none; }
+}
+
 </style>
 </head>
 <body>
+
+<!-- STARTUP DATA CHECK LOADER -->
+<div id="uwStartupLoader" class="uw-startup-loader" role="status" aria-live="polite">
+  <div class="uw-startup-loader-card">
+    <div class="ripple uw-startup-ripple"><span></span><span></span><span></span></div>
+    <div class="uw-startup-loader-title">Checking Secure Connection</div>
+    <div class="uw-startup-loader-subtitle">Loading your admin workspace...</div>
+  </div>
+</div>
+
+
 
 <!-- LOGIN OVERLAY -->
 <div class="login-overlay show" id="loginOverlay">
@@ -2153,6 +2255,7 @@ async function submitLogin() {
             localStorage.setItem('adminData', JSON.stringify(data.admin));
             updateAdminUI(data.admin);
 
+            hideStartupLoader();
             document.getElementById('loginOverlay').classList.remove('show');
             patternTempToken = null;
             document.getElementById('loginIdentifier').value = '';
@@ -2215,10 +2318,15 @@ function handleSessionExpired() {
     showToast('Session expired', 'error');
 }
 
+function hideStartupLoader() {
+    var loader = document.getElementById('uwStartupLoader');
+    if (loader) loader.classList.add('is-hidden');
+}
+
 async function checkSession() {
     adminToken = localStorage.getItem('adminToken');
     var adminData = localStorage.getItem('adminData');
-    if (!adminToken) { showLogin(); return; }
+    if (!adminToken) { hideStartupLoader(); showLogin(); return; }
     try {
         if (adminData) { try { currentAdmin = JSON.parse(adminData); } catch (e) {} }
         var r = await fetch(ADMIN_API + '/stats', { headers: { 'Authorization': 'Bearer ' + adminToken } });
@@ -2228,8 +2336,8 @@ async function checkSession() {
             document.getElementById('loginOverlay').classList.remove('show');
             if (currentAdmin) updateAdminUI(currentAdmin);
             showSection('dashboard');
-        } else { showLogin(); }
-    } catch (e) { showLogin(); }
+        } else { hideStartupLoader(); showLogin(); }
+    } catch (e) { hideStartupLoader(); showLogin(); }
 }
 
 function showLogin() {
