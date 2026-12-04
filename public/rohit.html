@@ -2735,6 +2735,7 @@ function updateAdminUI(admin) {
 }
 
 function handleSessionExpired() {
+    hideStartupLoader();
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminData');
     adminToken = null;
@@ -2752,18 +2753,43 @@ function hideStartupLoader() {
 async function checkSession() {
     adminToken = localStorage.getItem('adminToken');
     var adminData = localStorage.getItem('adminData');
-    if (!adminToken) { hideStartupLoader(); showLogin(); return; }
+
+    // No saved session: show the login screen immediately, without blocking it.
+    if (!adminToken) {
+        hideStartupLoader();
+        showLogin();
+        return;
+    }
+
     try {
-        if (adminData) { try { currentAdmin = JSON.parse(adminData); } catch (e) {} }
-        var r = await fetch(ADMIN_API + '/stats', { headers: { 'Authorization': 'Bearer ' + adminToken } });
-        if (r.status === 401 || r.status === 403) { handleSessionExpired(); return; }
+        if (adminData) {
+            try { currentAdmin = JSON.parse(adminData); } catch (e) { currentAdmin = null; }
+        }
+
+        // Keep the startup animation visible only while validating the saved admin session.
+        var r = await fetch(ADMIN_API + '/stats', {
+            headers: { 'Authorization': 'Bearer ' + adminToken }
+        });
+
+        if (r.status === 401 || r.status === 403) {
+            handleSessionExpired();
+            return;
+        }
+
         var data = await r.json();
         if (data && data.success) {
             document.getElementById('loginOverlay').classList.remove('show');
             if (currentAdmin) updateAdminUI(currentAdmin);
             showSection('dashboard');
-        } else { hideStartupLoader(); showLogin(); }
-    } catch (e) { hideStartupLoader(); showLogin(); }
+        } else {
+            showLogin();
+        }
+    } catch (e) {
+        showLogin();
+    } finally {
+        // Critical: never leave the full-screen loader covering the admin panel or login.
+        hideStartupLoader();
+    }
 }
 
 function showLogin() {
