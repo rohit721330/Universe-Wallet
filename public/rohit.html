@@ -1209,6 +1209,210 @@ button[class*="btn-"]:active:not(:disabled) {
   .uw-startup-loader { transition:none; }
 }
 
+
+
+/* =========================================================
+   FULL ADMIN PANEL MOTION SYSTEM
+   Applies to content, controls, data views, overlays and chrome.
+   CSS-only: no API, auth, navigation or business logic changes.
+   ========================================================= */
+:root {
+  --uw-motion-ease: cubic-bezier(.2,.75,.25,1);
+}
+@keyframes uwPageEnter {
+  from { opacity:0; transform:translate3d(0,16px,0) scale(.992); filter:blur(2px); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); }
+}
+@keyframes uwCardEnter {
+  from { opacity:0; transform:translate3d(0,18px,0) scale(.985); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes uwSoftFloat {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-3px); }
+}
+@keyframes uwIconGlow {
+  0%,100% { filter:drop-shadow(0 0 0 rgba(96,165,250,0)); }
+  50% { filter:drop-shadow(0 0 7px rgba(96,165,250,.42)); }
+}
+@keyframes uwBorderGlow {
+  0%,100% { box-shadow:0 8px 22px rgba(6,20,48,.14),inset 0 1px 0 rgba(255,255,255,.025); }
+  50% { box-shadow:0 12px 30px rgba(6,20,48,.2),0 0 0 1px rgba(96,165,250,.13),0 0 22px rgba(59,130,246,.07); }
+}
+@keyframes uwToastIn {
+  from { opacity:0; transform:translate3d(0,-12px,0) scale(.96); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes uwModalIn {
+  from { opacity:0; transform:translate3d(0,20px,0) scale(.96); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes uwShimmer {
+  0% { background-position:180% 0; }
+  100% { background-position:-180% 0; }
+}
+
+/* Main page and every section transition */
+.container { perspective:1100px; }
+.section.active { animation:uwPageEnter .48s var(--uw-motion-ease) both; }
+.section.active > * { animation:uwCardEnter .52s var(--uw-motion-ease) both; }
+.section.active > *:nth-child(1) { animation-delay:.025s; }
+.section.active > *:nth-child(2) { animation-delay:.07s; }
+.section.active > *:nth-child(3) { animation-delay:.115s; }
+.section.active > *:nth-child(4) { animation-delay:.16s; }
+.section.active > *:nth-child(5) { animation-delay:.205s; }
+.section.active > *:nth-child(n+6) { animation-delay:.24s; }
+
+/* Cards, metrics, panels and content tiles */
+.card, .stat-card, .uw-stat-card, .uw-welcome, .uw-ref-item,
+.list-item, .admin-item, .user-tab-content, .info-card,
+.dashboard-card, .summary-card, .panel-card, .settings-card {
+  transform-origin:center;
+  transition:transform .32s var(--uw-motion-ease),box-shadow .32s ease,
+             border-color .32s ease,background-color .32s ease,filter .32s ease;
+}
+.card, .stat-card, .uw-stat-card, .uw-welcome, .summary-card, .panel-card, .settings-card {
+  animation:uwBorderGlow 6s ease-in-out infinite;
+}
+.card:hover, .stat-card:hover, .uw-stat-card:hover, .uw-welcome:hover,
+.uw-ref-item:hover, .info-card:hover, .dashboard-card:hover,
+.summary-card:hover, .panel-card:hover, .settings-card:hover {
+  transform:translateY(-5px) scale(1.008);
+  border-color:rgba(96,165,250,.5)!important;
+  box-shadow:0 18px 36px rgba(4,18,48,.24),0 0 0 1px rgba(96,165,250,.12)!important;
+  filter:brightness(1.035);
+}
+
+/* Data tables, lists and repeated records */
+table { border-collapse:separate; border-spacing:0; }
+tbody tr { transition:background-color .22s ease,transform .22s ease,box-shadow .22s ease; }
+tbody tr:hover { background:rgba(96,165,250,.075)!important; transform:translateX(2px); }
+.list-item, .admin-item { animation:uwCardEnter .42s var(--uw-motion-ease) both; }
+.list-item:hover, .admin-item:hover { transform:translateY(-3px) scale(1.006); }
+.list-actions button, .action-btn, .filter-btn, .tab-btn {
+  transition:all .25s var(--uw-motion-ease);
+}
+.list-actions button:hover, .action-btn:hover, .filter-btn:hover, .tab-btn:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.12);
+}
+
+/* Forms and controls */
+.form-group { transition:transform .25s ease; }
+.form-group:focus-within { transform:translateY(-2px); }
+.form-group input, .form-group select, .form-group textarea,
+input, select, textarea {
+  transition:border-color .25s ease,box-shadow .25s ease,background-color .25s ease,
+             transform .25s var(--uw-motion-ease);
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus,
+input:focus, select:focus, textarea:focus {
+  transform:translateY(-1px);
+  box-shadow:0 0 0 3px rgba(96,165,250,.16),0 5px 18px rgba(37,99,235,.09)!important;
+}
+input[type="checkbox"], input[type="radio"] { accent-color:#60a5fa; }
+label, .form-group label { transition:color .2s ease; }
+.form-group:focus-within label { color:#60a5fa!important; }
+
+/* Buttons in every admin area: all variants, icon-only and form controls */
+button, .btn, .btn-approve, .btn-reject, .btn-delete, .btn-view,
+.btn-adjust, .btn-confirm, .btn-cancel, .btn-pattern, .menu-btn,
+.sidebar-close, .menu-item, .tab-btn, .filter-btn, .action-btn,
+.list-actions button, [role="button"] {
+  transition:transform .24s var(--uw-motion-ease),box-shadow .28s ease,
+             filter .24s ease,background-color .24s ease,border-color .24s ease;
+}
+button:not(:disabled):hover, .btn:hover, .menu-item:hover, [role="button"]:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.09);
+}
+button:not(:disabled):active, .btn:active, .menu-item:active, [role="button"]:active {
+  transform:translateY(1px) scale(.975);
+}
+button:disabled { cursor:not-allowed; }
+
+/* Icons and small visual indicators */
+.card-title i, .page-title i, .sidebar-logo i, .stat-icon,
+.list-item i, .admin-item i, .uw-welcome i {
+  transition:transform .3s var(--uw-motion-ease),filter .3s ease;
+}
+.card:hover .card-title i, .stat-card:hover .stat-icon,
+.list-item:hover i, .admin-item:hover i, .uw-welcome:hover i {
+  transform:scale(1.12) rotate(-4deg);
+  animation:uwIconGlow 1.8s ease-in-out infinite;
+}
+
+/* Status pills, badges and counters */
+.badge, .pill, .status-badge, .uw-pill, .count-badge,
+[class*="badge"], [class*="pill"] {
+  transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;
+}
+.badge:hover, .pill:hover, .status-badge:hover, .uw-pill:hover,
+.count-badge:hover, [class*="badge"]:hover, [class*="pill"]:hover {
+  transform:translateY(-1px) scale(1.045);
+  filter:brightness(1.12);
+}
+
+/* Tabs, filters, navigation indicators */
+.tab-btn.active, .filter-btn.active, .menu-item.active {
+  transition:all .3s var(--uw-motion-ease);
+  box-shadow:0 5px 18px rgba(59,130,246,.16);
+}
+.tab-btn.active i, .menu-item.active i { animation:uwIconGlow 2.2s ease-in-out infinite; }
+
+/* Modal, popup, toast and confirmation surfaces */
+.modal-overlay.active, .modal-overlay.show, .login-overlay.show {
+  animation:uwPageEnter .25s ease both;
+}
+.modal, .modal-content, .login-modal, .confirm-modal,
+.dropdown-menu, .popover, .toast, .notification {
+  transform-origin:top center;
+  animation:uwModalIn .32s var(--uw-motion-ease) both;
+}
+.toast, .notification, [class*="toast"] { animation:uwToastIn .32s var(--uw-motion-ease) both; }
+.modal-overlay { backdrop-filter:blur(3px); }
+
+/* Header, sidebar and profile elements */
+.header { transition:box-shadow .3s ease,background-color .3s ease; }
+.sidebar { transition:transform .32s var(--uw-motion-ease),left .32s var(--uw-motion-ease),box-shadow .32s ease; }
+.sidebar-user, .profile-card, .user-profile, .avatar, .profile-avatar {
+  transition:transform .3s var(--uw-motion-ease),box-shadow .3s ease;
+}
+.avatar:hover, .profile-avatar:hover, .sidebar-user:hover, .profile-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 8px 24px rgba(59,130,246,.18);
+}
+
+/* Progress bars and loading placeholders */
+.progress, .progress-bar, [role="progressbar"] {
+  transition:width .65s var(--uw-motion-ease),background-color .3s ease;
+}
+.progress-bar, .progress-fill { background-size:200% 100%; animation:uwShimmer 3s linear infinite; }
+.skeleton, .skeleton-loader, .loading-placeholder {
+  background-image:linear-gradient(100deg,rgba(255,255,255,.025) 25%,rgba(96,165,250,.12) 45%,rgba(255,255,255,.025) 65%);
+  background-size:200% 100%;
+  animation:uwShimmer 1.7s linear infinite;
+}
+
+/* Ripple loaders retain their dedicated 1.8s timing */
+.ripple span, .loading-state::before, .loading-state::after { will-change:transform,opacity; }
+
+/* Avoid motion for users who request reduced animation */
+@media (prefers-reduced-motion:reduce) {
+  .section.active, .section.active > *, .card, .stat-card, .uw-stat-card,
+  .uw-welcome, .list-item, .admin-item, .modal, .modal-content,
+  .login-modal, .confirm-modal, .toast, .notification,
+  .skeleton, .skeleton-loader, .loading-placeholder,
+  .progress-bar, .progress-fill, .tab-btn.active i, .menu-item.active i {
+    animation:none!important;
+    transition:none!important;
+  }
+  .card:hover, .stat-card:hover, .uw-stat-card:hover, .uw-welcome:hover,
+  .list-item:hover, .admin-item:hover, button:hover, .btn:hover {
+    transform:none!important;
+  }
+}
+
 </style>
 </head>
 <body>
