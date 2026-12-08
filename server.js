@@ -176,13 +176,29 @@ app.post('/__cf_verify', async (req, res) => {
     }
 });
 
+// Normalize the incoming URL before applying the global Turnstile gate.
+// Vercel rewrites and query strings must not change the public payment API exemption.
+function isPublicPaymentApiRequest(req) {
+    const candidates = [req.originalUrl, req.url, req.path]
+        .filter(value => typeof value === 'string' && value.length > 0);
+
+    return candidates.some(value => {
+        const pathname = value.split('?')[0].replace(/\\/+$/, '') || '/';
+        return pathname === '/api/invoice-payment/public' ||
+            pathname.startsWith('/api/invoice-payment/public/');
+    });
+}
+
 // Global gate: placed before every application route and static file.
 app.use((req, res, next) => {
-    // Telegram server-to-server webhook has its own mandatory secret-token validation.
-    // Public invoice API uses API-key validation plus the 5-second API rate limiter below.
-    // It must not require an interactive Cloudflare browser challenge.
-    if (req.path.startsWith('/api/invoice-payment/public/')) return next();
+    // Public API invoice/payment endpoints use API-key validation plus the
+    // shared 5-second rate limiter. Mark the bypass response for diagnostics.
+    if (isPublicPaymentApiRequest(req)) {
+        res.set('X-Cloudflare-Verification', 'bypassed-public-payment-api');
+        return next();
+    }
 
+    // Telegram server-to-server webhook has its own mandatory secret-token validation.
     if (req.method === 'POST' && req.path === '/api/tg/webhook') {
         return next();
     }
