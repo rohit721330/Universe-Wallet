@@ -370,7 +370,6 @@ app.use('/referral', referralCorsMiddleware);
 app.use('/api', dbConnectMiddleware);
 app.use('/referral', dbConnectMiddleware);
 
-app.use('/api/invoice-payment/public', publicPaymentApiRateLimit);
 
 // =========================================================
 // PUBLIC PAYMENT API RATE LIMIT — 1 REQUEST / 5 SECONDS
@@ -440,7 +439,7 @@ const publicPaymentApiRateLimit = async (req, res, next) => {
         if (!record || record.allowed !== true) {
             const retryAfter = Math.max(
                 1,
-                Math.ceil(((record && record.nextAllowedAt) || nextAllowedAt) - Date.now()) / 1000
+                Math.ceil((((record && record.nextAllowedAt) || nextAllowedAt) - Date.now()) / 1000)
             );
             res.set('Retry-After', String(retryAfter));
             return res.status(429).json({
@@ -464,6 +463,9 @@ const publicPaymentApiRateLimit = async (req, res, next) => {
         });
     }
 };
+
+app.use('/api/invoice-payment/public', publicPaymentApiRateLimit);
+
 
 
 // ============================================================
