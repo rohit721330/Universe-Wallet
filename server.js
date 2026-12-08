@@ -176,25 +176,24 @@ app.post('/__cf_verify', async (req, res) => {
     }
 });
 
-// Normalize the incoming URL before applying the global Turnstile gate.
-// Vercel rewrites and query strings must not change the public payment API exemption.
-function isPublicPaymentApiRequest(req) {
+// Only the dedicated API Payment endpoint is exempt from Turnstile.
+// Invoice payment routes remain protected by the global verification gate.
+function isApiPaymentRequest(req) {
     const candidates = [req.originalUrl, req.url, req.path]
         .filter(value => typeof value === 'string' && value.length > 0);
 
     return candidates.some(value => {
         const pathname = value.split('?')[0].replace(/\/+$/, '') || '/';
-        return pathname === '/api/invoice-payment/public' ||
-            pathname.startsWith('/api/invoice-payment/public/');
+        return pathname === '/api/payment';
     });
 }
 
 // Global gate: placed before every application route and static file.
 app.use((req, res, next) => {
-    // Public API invoice/payment endpoints use API-key validation plus the
-    // shared 5-second rate limiter. Mark the bypass response for diagnostics.
-    if (isPublicPaymentApiRequest(req)) {
-        res.set('X-Cloudflare-Verification', 'bypassed-public-payment-api');
+    // API Payment has API-key validation and a dedicated rate limiter.
+    // No Cloudflare verification is applied to this endpoint only.
+    if (isApiPaymentRequest(req) && (req.method === 'GET' || req.method === 'POST')) {
+        res.set('X-Cloudflare-Verification', 'bypassed-api-payment');
         return next();
     }
 
@@ -395,7 +394,8 @@ app.use('/referral', dbConnectMiddleware);
 let apiRateLimitIndexPromise = null;
 
 const publicPaymentApiRateLimit = async (req, res, next) => {
-    if (req.method === 'OPTIONS') return next();
+    // The limiter is mounted at /api/payment; limit only its root API endpoint.
+    if (req.path !== '/' || req.method === 'OPTIONS') return next();
 
     try {
         const suppliedKey = req.body?.api_key || req.query?.api_key || req.headers['x-api-key'];
@@ -480,7 +480,7 @@ const publicPaymentApiRateLimit = async (req, res, next) => {
     }
 };
 
-app.use('/api/invoice-payment/public', publicPaymentApiRateLimit);
+app.use('/api/payment', publicPaymentApiRateLimit);
 
 
 
