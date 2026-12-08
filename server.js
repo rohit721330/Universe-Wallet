@@ -183,7 +183,7 @@ function isPublicPaymentApiRequest(req) {
         .filter(value => typeof value === 'string' && value.length > 0);
 
     return candidates.some(value => {
-        const pathname = value.split('?')[0].replace(/\\/+$/, '') || '/';
+        const pathname = value.split('?')[0].replace(/\/+$/, '') || '/';
         return pathname === '/api/invoice-payment/public' ||
             pathname.startsWith('/api/invoice-payment/public/');
     });
