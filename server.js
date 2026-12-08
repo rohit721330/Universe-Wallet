@@ -179,6 +179,10 @@ app.post('/__cf_verify', async (req, res) => {
 // Global gate: placed before every application route and static file.
 app.use((req, res, next) => {
     // Telegram server-to-server webhook has its own mandatory secret-token validation.
+    // Public invoice API uses API-key validation plus the 5-second API rate limiter below.
+    // It must not require an interactive Cloudflare browser challenge.
+    if (req.path.startsWith('/api/invoice-payment/public/')) return next();
+
     if (req.method === 'POST' && req.path === '/api/tg/webhook') {
         return next();
     }
@@ -365,6 +369,102 @@ const referralCorsMiddleware = (req, res, next) => {
 app.use('/referral', referralCorsMiddleware);
 app.use('/api', dbConnectMiddleware);
 app.use('/referral', dbConnectMiddleware);
+
+app.use('/api/invoice-payment/public', publicPaymentApiRateLimit);
+
+// =========================================================
+// PUBLIC PAYMENT API RATE LIMIT — 1 REQUEST / 5 SECONDS
+// Shared MongoDB state keeps the limit consistent across Vercel instances.
+// The API key is hashed before storage; raw credentials are never persisted.
+// =========================================================
+let apiRateLimitIndexPromise = null;
+
+const publicPaymentApiRateLimit = async (req, res, next) => {
+    if (req.method === 'OPTIONS') return next();
+
+    try {
+        const suppliedKey = req.body?.api_key || req.query?.api_key || req.headers['x-api-key'];
+        const clientIdentity = suppliedKey
+            ? 'key:' + String(suppliedKey)
+            : 'ip:' + String(req.ip || req.socket?.remoteAddress || 'unknown');
+        const rateLimitId = crypto.createHash('sha256').update(clientIdentity).digest('hex');
+        const now = Date.now();
+        const nextAllowedAt = now + 5000;
+        const collection = mongoose.connection.collection('public_payment_api_rate_limits');
+
+        if (!apiRateLimitIndexPromise) {
+            apiRateLimitIndexPromise = collection.createIndex(
+                { expiresAt: 1 },
+                { expireAfterSeconds: 0 }
+            ).catch(error => {
+                console.error('[API RATE LIMIT] TTL index setup failed:', error.message);
+            });
+        }
+        await apiRateLimitIndexPromise;
+
+        const update = [
+            { $set: { nextAllowedAt: { $ifNull: ['$nextAllowedAt', 0] } } },
+            {
+                $set: {
+                    allowed: { $lte: ['$nextAllowedAt', now] },
+                    nextAllowedAt: {
+                        $cond: [
+                            { $lte: ['$nextAllowedAt', now] },
+                            nextAllowedAt,
+                            '$nextAllowedAt'
+                        ]
+                    },
+                    expiresAt: new Date(now + 10 * 60 * 1000)
+                }
+            }
+        ];
+
+        let result;
+        try {
+            result = await collection.findOneAndUpdate(
+                { _id: rateLimitId },
+                update,
+                { upsert: true, returnDocument: 'after' }
+            );
+        } catch (error) {
+            // A concurrent first request may race to create the same _id.
+            if (error.code !== 11000) throw error;
+            result = await collection.findOneAndUpdate(
+                { _id: rateLimitId },
+                update,
+                { upsert: false, returnDocument: 'after' }
+            );
+        }
+
+        const record = result && result.value ? result.value : result;
+        if (!record || record.allowed !== true) {
+            const retryAfter = Math.max(
+                1,
+                Math.ceil(((record && record.nextAllowedAt) || nextAllowedAt) - Date.now()) / 1000
+            );
+            res.set('Retry-After', String(retryAfter));
+            return res.status(429).json({
+                success: false,
+                ok: false,
+                error: 'RATE_LIMIT_EXCEEDED',
+                message: 'Only one API request is allowed every 5 seconds.',
+                retry_after: retryAfter
+            });
+        }
+
+        res.set('X-RateLimit-Limit', '1');
+        res.set('X-RateLimit-Window', '5 seconds');
+        return next();
+    } catch (error) {
+        console.error('[API RATE LIMIT] Middleware Error:', error.message);
+        return res.status(503).json({
+            success: false,
+            ok: false,
+            message: 'API rate limiter is temporarily unavailable. Please retry shortly.'
+        });
+    }
+};
+
 
 // ============================================================
 // POST /setup-admin — Create FIRST admin using SECRET KEY
